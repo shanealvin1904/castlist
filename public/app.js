@@ -186,6 +186,11 @@ $('gs').replaceChildren(...guideText(kind).map((s,i)=>el('li',{},el('button',{ty
 function gdraw(){guide(gc,gi,still?GUIDE_STEP-.4:gt,kind==='desktop');[...$('gs').querySelectorAll('button')].forEach((b,i)=>{b.classList.toggle('on',i===gi);i===gi?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')})}
 function gloop(n){if(!$('cd').open)return;requestAnimationFrame(gloop);const d=Math.min(.1,(n-gl)/1000);gl=n;if(gh||still)return;gt+=d;if(gt>GUIDE_STEP){gt=0;gi=gi===5?gfrom:gi+1}gdraw()}
 function openGuide(at=0){gi=gfrom=at;gt=0;gh=false;$('gp').textContent='Pause';$('gp').hidden=still;$('ctip').hidden=kind==='desktop';$('copen').classList.toggle('dim',at>0);$('cpick').classList.toggle('dim',!at);if(!$('cd').open)$('cd').showModal();gl=performance.now();gdraw();requestAnimationFrame(gloop)}
+// The export button is only on Letterboxd's website, never in its app. On Android the app can grab letterboxd.com links,
+// so ask for Chrome by name there. iPhones already keep the settings pages in the browser. The copied link is the way out if not.
+const DATA='https://letterboxd.com/settings/data/';if(kind==='android'&&!window.Capacitor&&!/firefox/i.test(navigator.userAgent))for(const i of['exp','copen'])$(i).href=`intent://${DATA.slice(8)}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(DATA)};end`;
+$('ctt').textContent=`Can't find it? The export button is only on the Letterboxd website, not in the app. If the app opened, copy the link and paste it into ${kind==='ios'?'Safari':'Chrome'}.`;
+$('clink').onclick=async()=>{try{await navigator.clipboard.writeText(DATA);$('clink').textContent=`Copied. Paste it in ${kind==='ios'?'Safari':'Chrome'}`;setTimeout(()=>$('clink').textContent='Copy the link',4000)}catch{$('clink').textContent='letterboxd.com/settings/data'}};
 $('gp').onclick=()=>{gh=!gh;$('gp').textContent=gh?'Play':'Pause'};
 // Once Letterboxd is open, the guide waits on "choose my file" for when they come back.
 $('copen').onclick=()=>setTimeout(()=>{gi=gfrom=4;gt=0;$('cdt').textContent='Finish connecting';$('copen').classList.add('dim');$('cpick').classList.remove('dim')},400);

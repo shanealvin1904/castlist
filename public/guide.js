@@ -1,7 +1,7 @@
 // The "how to connect" animation: six steps drawn on a 1000x750 canvas. It is a plain sketch, not a copy of any real screen.
 const GUIDE_STEP=3.4;
 function guideText(kind){const dl={ios:'If Safari asks, tap Download. The .zip lands in Files, under Downloads.',android:'Your films download as a .zip. It lands in Downloads.',desktop:'Your films download as a .zip, in your Downloads folder.'}[kind];
-  const tap=kind==='desktop'?'click':'tap';return[(kind==='desktop'?'Click':'Tap')+' Open Letterboxd.','Sign in there if it asks. We never see your password.',(kind==='desktop'?'Click':'Tap')+' Export Your Data, and confirm if it asks.',dl,`Come back to this page, ${tap} Choose my file and pick that .zip.`,'Done. Your whole year plays, and you only do this once on this device.']}
+  const tap=kind==='desktop'?'click':'tap';return[(kind==='desktop'?'Click':'Tap')+' Open Letterboxd.',kind==='desktop'?'Sign in there if it asks. We never see your password.':'Sign in on the web page, even if you already use the app. We never see your password.',(kind==='desktop'?'Click':'Tap')+' Export Your Data, and confirm if it asks.',dl,`Come back to this page, ${tap} Choose my file and pick that .zip.`,'Done. Your whole year plays, and you only do this once on this device.']}
 function guide(c,step,t,wide){const w=wide?820:390,h=wide?560:690,x=(1000-w)/2,y=(750-h)/2,cx=500,r=wide?22:46;c.save();c.fillStyle='#0c0f12';c.fillRect(0,0,1000,750);
   for(let i=0;i<5;i++)circ(c,500,375,(620-i*105)+Math.sin(t+i)*8,['#14181c','#192028','#14181c','#192028','#14181c'][i]);
   rr(c,x-12,y-12,w+24,h+24,r+12,'#46535f');rr(c,x,y,w,h,r,K);c.save();c.beginPath();c.roundRect(x,y,w,h,r);c.clip();
