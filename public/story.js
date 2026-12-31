@@ -49,12 +49,23 @@ const POSTERS={},IMGS=new Map(),fkey=f=>norm(f.film||f.n)+'|'+f.y;
 const purl=(f,s)=>POSTERS[fkey(f)]?`/api/poster/${s}/${POSTERS[fkey(f)]}`:'';
 function pimg(f,...sizes){for(const s of sizes){const i=IMGS.get(purl(f,s));if(i?.complete&&i.naturalWidth)return i}return null}
 function pload(f,s){const u=purl(f,s);if(!u)return Promise.resolve();let i=IMGS.get(u);if(!i){i=new Image();i.src=u;IMGS.set(u,i)}return i.decode().catch(()=>{})}
-function cover(c,i,x,y,w,h,r=0){const s=Math.max(w/i.naturalWidth,h/i.naturalHeight),a=w/s,b=h/s;c.save();c.beginPath();c.roundRect(x,y,w,h,r);c.clip();c.drawImage(i,(i.naturalWidth-a)/2,(i.naturalHeight-b)/2,a,b,x,y,w,h);c.restore()}
-const art=(c,ch,x,y,w,h,t)=>{const big=w>200,im=big?pimg(ch,'original','w780','w342','w185'):pimg(ch,'w185','w342');if(im&&w/h<.8)return cover(c,im,x,y,w,h);c.save();c.beginPath();c.rect(x,y,w,h);c.clip();const s=Math.max(w,h)/1000;c.translate(x+(w-1000*s)/2,y+(h-1000*s)/2);c.scale(s,s);motif(c,lead(ch.g,hash(ch.id)),pal(ch),t,hash(ch.id));c.restore();if(im&&h>60){const ph=h*.86,pw=ph/1.5,k=big?pop(t,.25,.7):1;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x+w/2,y+h/2);c.scale(Math.max(k,.001),Math.max(k,.001));c.fillStyle='#0006';c.beginPath();c.roundRect(-pw/2+14,-ph/2+16,pw,ph,14);c.fill();cover(c,im,-pw/2,-ph/2,pw,ph,14);c.restore()}};
+function cover(c,i,x,y,w,h,r=0,fy=.5){const s=Math.max(w/i.naturalWidth,h/i.naturalHeight),a=w/s,b=h/s;c.save();c.beginPath();c.roundRect(x,y,w,h,r);c.clip();c.drawImage(i,(i.naturalWidth-a)/2,(i.naturalHeight-b)*fy,a,b,x,y,w,h);c.restore()}
+// The character themself, in a scene from the film. Until it loads, the poster or the abstract art stands in.
+const iurl=(p,s)=>p?`/api/poster/${s}/${p}`:'',got=(p,...z)=>{for(const s of z){const i=IMGS.get(iurl(p,s));if(i?.complete&&i.naturalWidth)return i}return null};
+function iload(p,s){const u=iurl(p,s);if(!u)return Promise.resolve();let i=IMGS.get(u);if(!i){i=new Image();i.src=u;IMGS.set(u,i)}return i.decode().catch(()=>{})}
+const face=id=>typeof FACES==='object'&&FACES[id]||{},actor=ch=>face(ch.id).a||'';
+const art=(c,ch,x,y,w,h,t)=>{const big=w>200,F=face(ch.id),i=big?got(F.p,'original','w1280','w300'):got(F.p,'w300','w1280'),im=big?pimg(ch,'original','w780','w342','w185'):pimg(ch,'w185','w342');
+  if(i){const n=i.naturalWidth,m=i.naturalHeight,V=w/h>1.5&&F.w||F,s=Math.max(w/n,h/m)*V.z,a=w/s,b=h/s;return c.drawImage(i,Math.max(0,Math.min(n-a,n*V.x-a/2)),(m-b)*V.y,a,b,x,y,w,h)}
+  if(im&&w/h<.8)return cover(c,im,x,y,w,h);
+  c.save();c.beginPath();c.rect(x,y,w,h);c.clip();const s=Math.max(w,h)/1000;c.translate(x+(w-1000*s)/2,y+(h-1000*s)/2);c.scale(s,s);motif(c,lead(ch.g,hash(ch.id)),pal(ch),t,hash(ch.id));c.restore()};
 // A film in the top four: its official poster, or a colour-and-type one until that loads.
 function poster(c,f,x,y,w,t){const h=w*1.5,im=pimg(f,'w780','w342');if(im){cover(c,im,x,y,w,h,14);c.strokeStyle='#ffffff40';c.lineWidth=2;c.beginPath();c.roundRect(x,y,w,h,14);c.stroke();if(f.r){rr(c,x+w-142,y+h-74,128,60,30,K);text(c,'★ '+f.r,x+w-78,y+h-43,{mid:1,s:36,d:0,w:110,al:'center',f:G})}return}
   const p=SETS[hash(f.n)%SETS.length];c.save();c.beginPath();c.roundRect(x,y,w,h,14);c.clip();c.translate(x,y);c.save();c.scale(w/1000,w/1000);motif(c,f.f?lead(f.f.g,hash(f.n)):'i',p,t,hash(f.n));c.restore();
   c.fillStyle=p[0]===K?SL:K;c.fillRect(0,w,w,h-w);text(c,f.n,w*.07,w*1.03,{w:w*.86,s:w*.13,min:w*.075,max:2,f:WH});text(c,(f.y||'')+(f.r?'   ★ '+f.r:''),w*.07,w*1.36,{w:w*.86,s:w*.075,min:14,d:0,f:G});c.restore();c.strokeStyle='#ffffff40';c.lineWidth=2;c.beginPath();c.roundRect(x,y,w,h,14);c.stroke()}
+// The wall: every film once, in rows that always reach both edges and the bottom.
+const wallOf=S=>[...new Map(S.E.map(f=>[fkey(f),f])).values()].slice(0,400);
+function wallGrid(n,top){const g=n>120?5:8,H0=H-top;let best=null;for(let R=1;R<=n&&R<60;R++){const k=Array.from({length:R},(_,i)=>Math.floor((i+1)*n/R)-Math.floor(i*n/R)),w=k.map(q=>(W-g*(q+1))/q),f=(H0-g*R)/w.reduce((a,b)=>a+b*1.5,0),e=Math.abs(Math.log(f));if(!(f>0&&w.every(v=>v>4)))continue;if(!best||e<best.e)best={e,k,w,f}}
+  const o=[];let y=top;best?.k.forEach((q,r)=>{const w=best.w[r],h=w*1.5*best.f;for(let i=0;i<q;i++)o.push([g+i*(w+g),y,w,h]);y+=h+g});return o}
 let OWNER='';
 const tail=(c,f=K,al=.8)=>{c.globalAlpha=al;text(c,'Property of '+OWNER,W/2,1752,{s:36,d:0,f,al:'center'});text(c,TAIL,W/2,1804,{s:26,d:0,f,al:'center'});c.globalAlpha=1};
 const TAIL='castlist.pages.dev';
@@ -65,10 +76,9 @@ function story(S,name,ch,ev,claimed){const A=[],add=(id,bg,dur,alt,draw)=>A.push
     for(let i=0;i<8;i++)circ(c,W-120,1580,(720-i*92)*out(t,i*.05,1),[K,O,K,B,K,WH,K,G][i]);
     for(let i=0;i<5;i++){const q=t*.5+i*1.2566;circ(c,W-120+Math.cos(q)*490*out(t,.1),1580+Math.sin(q)*490*out(t,.1),52,G)}
     let y=text(c,who,80,230,{s:84,f:K,t,at:.2,w:900});y=text(c,S.recent?'Lately':S.all?'All time':S.year,70,y+10,{s:330,f:K,t,at:.35,w:940});text(c,'in film',80,y+6,{s:150,f:K,t,at:.5})});
-  add('count',K,4.4,`${S.n} films logged`,(c,t)=>{const cols=9,w=106,h=159,n=Math.min(S.n,54),sh=[O,G,B,SL,SL];
-    for(let i=0;i<n;i++){const col=i%cols,row=i/cols|0,k=out(t,.1+i*.018,.6),y=H-60-(row+1)*(h+10);if(k>0){const im=pimg(S.E[i],'w342','w185'),X=24+col*(w+9),Y=y-(1-k)*1500;im?cover(c,im,X,Y,w,h,9):rr(c,X,Y,w,h,9,sh[hash(S.E[i].n)%5])}}
-    const v=Math.round(S.n*out(t,.2,1.8));
-    text(c,S.recent?'Your latest':'You logged',80,190,{s:70,f:WH,t});const yy=text(c,v,70,270,{s:300,f:G,w:920});text(c,sent(S.n===1?'film.':'films.','At about two hours each, that is '+(S.n*2>=48?Math.round(S.n/12)+' full days':S.n*2+' hours')+' in the dark.'),80,yy+14,{s:44,d:0,max:2,w:900,t,at:.9,lh:1.25})});
+  add('count',K,5.4,`${S.n} films logged`,(c,t)=>{const v=Math.round(S.n*out(t,.2,1.8));
+    text(c,S.recent?'Your latest':'You logged',80,190,{s:70,f:WH,t});const yy=text(c,v,70,270,{s:300,f:G,w:920}),top=Math.max(690,text(c,sent(S.n===1?'film.':'films.','At about two hours each, that is '+(S.n*2>=48?Math.round(S.n/12)+' full days':S.n*2+' hours')+' in the dark.'),80,yy+14,{s:44,d:0,max:2,w:900,t,at:.9,lh:1.25})+40);
+    const L=wallOf(S),n=L.length;wallGrid(n,top).forEach(([x,y,w,h],i)=>{const k=out(t,.1+i*1.5/n,.6);if(k<=0)return;const f=L[i],Y=y+(1-k)*1500,im=pimg(f,'w342','w185');if(im)return cover(c,im,x,Y,w,h,Math.min(9,w*.06));if(POSTERS[fkey(f)]===''){c.save();c.beginPath();c.rect(x,Y,w,h);c.clip();poster(c,{...f,r:0},x,Y,Math.max(w,h/1.5),9);return c.restore()}rr(c,x,Y,w,h,6,SL)})});
   if(S.dated>2&&!S.recent)add('months',O,4.4,`${MON[S.bigMonth]} was the biggest month with ${S.months[S.bigMonth]} films. Favourite day: ${WK[S.bigDay]}.`,(c,t)=>{const m=Math.max(...S.months);
     let y=text(c,MON[S.bigMonth],80,220,{s:190,f:K,t,w:920});y=text(c,`was your biggest month: ${S.months[S.bigMonth]} films.`,80,y+10,{s:58,f:K,t,at:.2,max:2,d:0});text(c,`Your day is ${WK[S.bigDay]}.`,80,y+10,{s:58,f:K,t,at:.35,d:0});
     S.months.forEach((v,i)=>{const h=880*v/m*pop(t,.3+i*.06,.7),x=66+i*80,big=i===S.bigMonth;rr(c,x,1640-h,70,Math.max(h,6),12,big?WH:K);c.textAlign='center';fnt(c,30);c.fillStyle=K;c.fillText(MON[i][0],x+35,1690);if(v&&t>1){c.fillStyle=big?K:WH;if(h>60)c.fillText(v,x+35,1640-h+44)}});tail(c)});
@@ -117,7 +127,7 @@ function story(S,name,ch,ev,claimed){const A=[],add=(id,bg,dur,alt,draw)=>A.push
   add('tease',K,3.4,'The part goes to',(c,t)=>{const q=Math.sin(t*2.2)*.35;for(const[x,f,s]of[[100,O,1],[980,B,-1],[540,G,.5]]){c.globalAlpha=.85;poly(c,[[x,-60],[x+(540-x)*.9+q*600*s-330,1300],[x+(540-x)*.9+q*600*s+330,1300]],f)}c.globalAlpha=1;c.fillStyle=SL;c.beginPath();c.ellipse(540,1500,900,280,0,0,7);c.fill();rr(c,0,1500,W,420,0,SL);
     const s=1+.04*Math.sin(t*7);c.save();c.translate(540,780);c.scale(s,s);rr(c,-470,-190,940,350,24,K);text(c,'The part',0,-160,{s:140,al:'center'});text(c,'goes to',0,-10,{s:140,al:'center',f:G});c.restore()});
   add('role',p[0],6,`${who} cast as ${ch.n} from ${ch.film}. ${ch.why}`,(c,t)=>{const hh=900*out(t,0,.8);art(c,ch,0,960-hh,W,hh,t);c.fillStyle=p[0];c.fillRect(0,900,W,1020);
-    let y=text(c,`${who==='You'?'You are':who+' is'}`,80,950,{s:56,d:0,f:ink,t,at:.4});y=text(c,ch.n,76,y+4,{s:190,min:70,max:2,f:ink,t,at:.5,w:930});y=text(c,`${ch.film}, ${ch.y}`,80,y+14,{s:46,d:0,f:ink,t,at:.75,max:2});y=text(c,ch.why,80,y+26,{s:50,d:0,f:ink,t,at:.95,max:4,lh:1.25});
+    let y=text(c,`${who==='You'?'You are':who+' is'}`,80,950,{s:56,d:0,f:ink,t,at:.4});y=text(c,ch.n,76,y+4,{s:190,min:70,max:2,f:ink,t,at:.5,w:930});y=text(c,`${ch.film}, ${ch.y}${actor(ch)?'. Played by '+actor(ch):''}`,80,y+14,{s:46,d:0,f:ink,t,at:.75,max:2});y=text(c,ch.why,80,y+26,{s:50,d:0,f:ink,t,at:.95,max:4,lh:1.25});
     const e=ev[ev.length-1];if(e&&y<1560){c.fillStyle=ink;c.globalAlpha=out(t,1.3);c.fillRect(80,y+34,140,8);c.globalAlpha=1;text(c,e,80,y+66,{s:42,d:0,f:ink,t,at:1.35,max:2,lh:1.25})}
     tail(c,ink)});
   // The friend you are, the buddy you would have on screen, and a real friend if one was added.
@@ -129,7 +139,7 @@ function story(S,name,ch,ev,claimed){const A=[],add=(id,bg,dur,alt,draw)=>A.push
   if(bud)add('buddy',O,5.6,`Your film buddy is ${bud.c.n} from ${bud.c.film}. ${bud.sh.join('. ')}`,(c,t)=>{text(c,'Your film buddy is',80,190,{s:60,d:0,f:K,t});const m=cl((t-.3)/.5),e=1-(1-m)**3,b=t>.8?Math.exp(-(t-.8)*5)*Math.sin((t-.8)*26)*.12:0;
     for(const[q,d]of[[ch,-1],[bud.c,1]]){c.save();c.translate(540+d*(700-485*e),650);c.rotate(d*(.09+b));c.fillStyle='#0004';c.beginPath();c.roundRect(-190+12,-285+16,400,600,18);c.fill();c.beginPath();c.roundRect(-200,-300,400,600,18);c.clip();art(c,q,-200,-300,400,600,t);c.restore()}
     if(t>.8){for(let i=0;i<12;i++){const a=i*.5236,r=out(t,.8,.5)*330;c.globalAlpha=1-cl((t-1)/.7);rr(c,540+Math.cos(a)*r-10,650+Math.sin(a)*r-10,20,20,5,WH)}c.globalAlpha=1;const k=pop(t,.8,.4);circ(c,540,660,86*k,K);if(k>.5)star(c,540,660,52*k,G)}
-    let y=text(c,bud.c.n,80,1010,{s:130,min:66,max:2,f:K,t,at:1.1,w:920});y=text(c,`${bud.c.film}, ${bud.c.y}`,80,y+6,{s:42,d:0,max:2,f:K,t,at:1.3});bud.sh.forEach((h,i)=>{y=text(c,h+'.',80,y+(i?10:26),{s:48,d:0,max:2,f:K,t,at:1.7+i*.6,lh:1.2})});tail(c)});
+    let y=text(c,bud.c.n,80,1010,{s:130,min:66,max:2,f:K,t,at:1.1,w:920});y=text(c,`${bud.c.film}, ${bud.c.y}${actor(bud.c)?'. Played by '+actor(bud.c):''}`,80,y+6,{s:42,d:0,max:2,f:K,t,at:1.3});bud.sh.forEach((h,i)=>{y=text(c,h+'.',80,y+(i?10:26),{s:48,d:0,max:2,f:K,t,at:1.7+i*.6,lh:1.2})});tail(c)});
   const fr=S.friend;if(fr)add('match',K,5.2,`${who} and ${fr.name} match ${fr.pct} percent`,(c,t)=>{const v=out(t,.4,1.6),R=250;for(const[d,f]of[[-1,G],[1,B]])circ(c,540+d*(330-190*v*fr.pct/100-20),760,R*out(t,0,.6),f);c.save();c.beginPath();c.arc(540-(330-190*v*fr.pct/100-20),760,R,0,7);c.clip();circ(c,540+(330-190*v*fr.pct/100-20),760,R,WH);c.restore();
     let y=text(c,`${who} + ${fr.name}`,80,200,{s:90,max:2,min:44,t,w:920});text(c,Math.round(fr.pct*v)+'%',540,1080,{s:270,al:'center',f:G,w:900});y=1410;for(const l of[fr.g?`${fr.g} is where you two meet.`:'',fr.both.length?`You have both seen ${fr.both.slice(0,2).map(b=>b.n).join(' and ')}.`:'No films in common yet. Plan one.'].filter(Boolean))y=text(c,l,80,y+10,{s:46,d:0,max:2,t,at:1.6,lh:1.2});text(c,`From ${fr.name}'s latest ${fr.n} films`,80,1668,{s:32,d:0,t,at:2});tail(c,WH,.6)});
   // The recap builds in three beats: the role, the numbers, then the names.

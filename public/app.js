@@ -24,7 +24,7 @@ $('frform').onsubmit=async e=>{e.preventDefault();const u=$('fr').value.trim().r
       pal2={name:u.slice(0,24),log:r.log};store.set('friend',pal2);refresh('match');n.textContent=S.friend?`You and ${pal2.name} are a ${S.friend.pct}% match, going by their latest ${S.friend.n} films. It is now a card in your story.`:'Could not place enough of their films to compare.'}}catch(x){n.textContent=WHY[x.code]||'Something went wrong. Please try again.'}$('frgo').disabled=false};
 function refresh(jump){S=stats(L,year);friendly();if(!S.n){say(`No films with a ${year} date in this export. Try another year.`);return}cast();build(jump);role();badges();castList();studyBtn();nudge();posters()}
 function role(){const c=match.c,x=$('rolecv').getContext('2d');x.setTransform(.6,0,0,.6,0,0);art(x,c,0,0,1000,1000,9);
-  $('rolefor').textContent=(nm()||'You')+(L.sample?', in the sample diary, plays':', your part is');$('rolename').textContent=c.n;$('rolefilm').textContent=`${c.film}, ${c.y}`;$('rolewhy').textContent=c.why;$('roleev').replaceChildren(...evidence(S,match).map(e=>el('li',{textContent:e})));
+  $('rolefor').textContent=(nm()||'You')+(L.sample?', in the sample diary, plays':', your part is');$('rolename').textContent=c.n;$('rolefilm').textContent=`${c.film}, ${c.y}${actor(c)?'. Played by '+actor(c):''}`;$('rolewhy').textContent=c.why;$('roleev').replaceChildren(...evidence(S,match).map(e=>el('li',{textContent:e})));
   const mine=!L.sample&&claims[c.id]?.mine&&claims[c.id].period===year;$('give').hidden=L.sample||!Object.values(claims).some(c=>c.mine);$('claim').hidden=L.sample||!db||mine;$('recast').hidden=!!mine;
   $('claimnote').textContent=L.sample?'This is a made-up diary. Add your own films above to be cast.':mine?'This role is yours on the cast list.':db?'Taking the role puts the name above on the public cast list, so nobody else gets this character.'+(take>1?` This is take ${take}: the whole cast was handed out once already.`:''):'No character repeats on this device.'}
 function badges(){const on=S.ach.filter(a=>a.on).length;$('bdsum').textContent=`${on} of ${S.ach.length} unlocked for ${S.label.toLowerCase()}${L.sample?', from the sample diary':''}.`;
@@ -34,10 +34,11 @@ function badges(){const on=S.ach.filter(a=>a.on).length;$('bdsum').textContent=`
 // Finds official posters for the films on screen, then redraws. `cast` covers the whole cast list and waits until it is near.
 Object.assign(POSTERS,store.get('posters',{}));let pjob=0;
 async function find(list){const need=[...new Map(list.filter(f=>POSTERS[fkey(f)]===undefined).map(f=>[fkey(f),f])).values()];for(let i=0;i<need.length;i+=16){try{const r=await api('films',{films:need.slice(i,i+16).map(f=>({n:f.film||f.n,y:f.y}))});for(const k in r.films)POSTERS[k]=r.films[k][2]}catch{return}}if(need.length)store.set('posters',POSTERS)}
-async function posters(){if(!conf.films||!S?.n)return;const j=++pjob,ch=match.c,top=S.top,wall=S.E.slice(0,54);await find([ch,...top,...(S.bud?[S.bud.c]:[])]);if(j!==pjob)return;await Promise.all([pload(ch,'w780'),...top.map(f=>pload(f,'w780')),S.bud&&pload(S.bud.c,'w780')]);role();draw();await find(wall);if(j!==pjob)return;await Promise.all(wall.map(f=>pload(f,'w185')));draw()}
-async function castPosters(){for(let i=0;i<CAST.length;i+=16){const l=CAST.slice(i,i+16);await find(l);await Promise.all(l.map(c=>pload(c,'w185')));for(const c of l){const v=cards.get(c.id)?.n.querySelector('canvas');if(v)art(v.getContext('2d'),c,0,0,160,240,9)}}}
+const fload=(c,big)=>iload(face(c.id).p,big==='max'?'original':big?'w1280':'w300');
+async function posters(){if(!conf.films||!S?.n)return;const j=++pjob,ch=match.c,top=S.top,wall=wallOf(S);fload(ch,1).then(()=>{if(j===pjob){role();draw()}});await find(top);if(j!==pjob)return;await Promise.all([fload(ch,1),S.bud&&fload(S.bud.c,1),...top.map(f=>pload(f,'w780'))]);role();draw();await Promise.all([0,1,2,3].map(async q=>{for(let i=q*16;i<wall.length;i+=64){const l=wall.slice(i,i+16);await find(l);if(j!==pjob)return;await Promise.all(l.map(f=>pload(f,'w185')));draw()}}))}
+async function castPosters(){for(let i=0;i<CAST.length;i+=16){const l=CAST.slice(i,i+16);await Promise.all(l.map(c=>fload(c)));for(const c of l){const v=cards.get(c.id)?.n.querySelector('canvas');if(v)art(v.getContext('2d'),c,0,0,160,240,9)}}}
 // Cards and videos wait for their posters, but never more than 15 seconds.
-const ready=()=>Promise.race([posters().then(()=>Promise.all([pload(match.c,'original'),...S.top.map(f=>pload(f,'original')),...S.E.slice(0,54).map(f=>pload(f,'w342'))])),new Promise(r=>setTimeout(r,15000))]);
+const ready=()=>Promise.race([posters().then(()=>Promise.all([fload(match.c,'max'),S.bud&&fload(S.bud.c,'max'),...S.top.map(f=>pload(f,'original')),...(S.U.length>90?[]:wallOf(S)).map(f=>pload(f,'w342'))])),new Promise(r=>setTimeout(r,15000))]);
 const cards=new Map();
 function castList(){if(!cards.size)for(const c of [...CAST].sort((a,b)=>hash('o'+a.id)-hash('o'+b.id))){const cv=el('canvas',{width:160,height:240}),who=el('p',{className:'who'}),n=el('div',{className:'cc'},cv,el('h3',{textContent:c.n}),el('p',{className:'mut',textContent:`${c.film}, ${c.y}`}),who);cv.setAttribute('aria-hidden','true');
     const x=cv.getContext('2d');art(x,c,0,0,160,240,9);cards.set(c.id,{n,who,c});$('cast').append(n)}
@@ -114,7 +115,7 @@ async function load(files){try{say('Reading your films…');const T={};const put
     for(const f of files){if(/\.zip$/i.test(f.name)){if(!window.JSZip)throw Error('The unzip tool did not load. Unzip the file yourself and choose diary.csv, ratings.csv and watched.csv.');const z=await JSZip.loadAsync(f);for(const e of Object.values(z.files))if(!e.dir&&/\.csv$/i.test(e.name))put(e.name,await e.async('string'))}else put(f.webkitRelativePath||f.name,await f.text())}
     const n=buildLog(T);if(!n.log.length)throw Error('No films found. Choose the Letterboxd .zip, or its diary.csv, ratings.csv or watched.csv.');
     n.sig=hash(n.log.slice(0,5).map(e=>e.n+e.d).join()).toString(36);if(n.user)delete n.sig;$('cd').close();if(!n.user&&L.recent)n.user=L.user;L=n;store.set('log',L);if(L.user)$('user').value=L.user;years();$('name').value=(L.user||'').slice(0,24);store.set('name',$('name').value);held=still?9:null;refresh('cover');pl();if(innerWidth<=640)$('stage').scrollIntoView({block:'start'});
-    say(`Read ${L.log.length} entries.`+(L.diary?'':' There was no diary, so years use the date you logged each film.'))}
+    setTimeout(study,50);say(`Read ${L.log.length} entries. Studying them now…`+(L.diary?'':' There was no diary, so years use the date you logged each film.'))}
   catch(e){say(/zip/i.test(e.message)&&!/unzip|Letterboxd/.test(e.message)?'That .zip could not be opened. Try downloading it again.':e.message)}}
 $('file').onchange=e=>{load([...e.target.files]);e.target.value=''};
 const dz=$('drop');for(const ev of['dragover','dragleave','drop'])addEventListener(ev,e=>{e.preventDefault();dz.classList.toggle('over',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files.length)load([...e.dataTransfer.files])});
@@ -126,10 +127,13 @@ $('find').oninput=$('open').onchange=castList;
 $('recast').onclick=()=>{const k=key();if(L.sample){(passed[k]??=[]).push(match.c.id)}else{(passed[k]??=[]).push(match.c.id);delete assign[k]}cast();build('role');role();castList();posters()};
 
 // films the built-in guide does not know
-$('study').onclick=async()=>{const b=$('study'),list=S.unknown.filter(u=>!TAGS[norm(u.n)+'|'+u.y]).sort((a,b)=>b.r-a.r).slice(0,240);b.disabled=true;try{for(let i=0;i<list.length;i+=16){b.textContent=`Studying ${Math.min(i+16,list.length)} of ${list.length}…`;const r=await api('films',{films:list.slice(i,i+16).map(f=>({n:f.n,y:f.y}))});
-    for(const k in r.films){TAGS[k]=r.films[k].slice(0,2);POSTERS[k]=r.films[k][2]}}
-    learned()}catch{say('The film lookup is not answering right now. Your result still uses the films it knows.')}b.disabled=false;studyBtn()};
-function learned(){store.set('tags',TAGS);const k=key();if(!claims[assign[k]]?.mine)delete assign[k];refresh('genres');say(`Studied. ${S.known.length} of ${S.U.length} films now shape your result.`)}
+let studying=0;
+async function study(keep){const me=++studying,b=$('study'),log=L,list=S.unknown.filter(u=>!TAGS[norm(u.n)+'|'+u.y]).sort((a,b)=>b.r-a.r).slice(0,640);if(!list.length||L.sample)return;b.disabled=true;let done=0;
+  const one=async l=>{const r=await api('films',{films:l.map(f=>({n:f.n,y:f.y}))});for(const k in r.films){TAGS[k]=r.films[k].slice(0,2);POSTERS[k]=r.films[k][2]}done+=l.length;if(me===studying)b.textContent=`Studying ${Math.min(done,list.length)} of ${list.length} films…`};
+  const jobs=[];for(let i=0;i<list.length;i+=16)jobs.push(list.slice(i,i+16));let bad=0;await Promise.all([0,1,2].map(async()=>{while(jobs.length&&bad<3&&me===studying&&log===L)try{await one(jobs.shift())}catch{bad++}}));
+  b.disabled=false;if(me!==studying||log!==L)return;store.set('posters',POSTERS);if(done)learned(keep===true);else{say('The film lookup is not answering right now. Your result still uses the films it knows.');studyBtn()}}
+$('study').onclick=()=>study();
+function learned(keep){store.set('tags',TAGS);const k=key();if(!keep&&!claims[assign[k]]?.mine){delete assign[k];passed[k]=passed[k]||[]}refresh();say(`Studied. ${S.known.length} of ${S.U.length} films now shape your result.`)}
 async function api(p,body,method){const r=await fetch('/api/'+p,method||body?{method:method||'POST',headers:{'content-type':'application/json'},body:body&&JSON.stringify(body)}:{}),j=await r.json().catch(()=>({}));if(!r.ok&&r.status!==409)throw Object.assign(Error(j.error||'server'),{code:j.error||'server'});return j}
 
 // reading a diary by username
@@ -174,7 +178,7 @@ $('claim').onclick=async()=>{const b=$('claim'),id=match.c.id;b.disabled=true;$(
   catch(e){$('claimnote').textContent=e.code==='limit'?'You already hold 12 roles. Give them up to take another.':'The cast list is not answering. Please try again.'}b.disabled=false};
 $('give').onclick=async()=>{try{setClaims(await api('cast',null,'DELETE'));role();castList();$('claimnote').textContent='Your roles are open again and your name is off the list.'}catch{$('claimnote').textContent='The cast list is not answering. Please try again.'}};
 
-const boot=()=>{$('name').value=L.sample?'Sample':store.get('name','');years();refresh('cover');if(!L.sample&&L.user)$('user').value=L.user;if(L.sample)say('Playing a made-up diary until you add yours.')};
+const boot=()=>{$('name').value=L.sample?'Sample':store.get('name','');years();refresh('cover');if(!L.sample&&L.user)$('user').value=L.user;if(!L.sample)setTimeout(()=>study(true),1500);if(L.sample)say('Playing a made-up diary until you add yours.')};
 boot();
 document.fonts?.load('80px "Dela Gothic One"','Aa1').then(()=>document.fonts.load('800 40px Figtree','Aa1')).then(()=>{draw()}).catch(()=>{});
 (async()=>{try{conf=await api('config')}catch{}studyBtn();posters();if(conf.films){const o=new IntersectionObserver(e=>{if(e[0].isIntersecting){o.disconnect();castPosters()}},{rootMargin:'600px'});o.observe($('cast'))}nudge();const h=location.hash;if(h)history.replaceState(null,'',location.pathname);await sync();if(h==='#connected'&&conf.user)pull();else if(h==='#connect-failed')say('Connecting to Letterboxd did not finish. Please try again.')})();
