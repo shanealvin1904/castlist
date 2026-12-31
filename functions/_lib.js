@@ -13,7 +13,7 @@ export const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').t
 // Creates the tables the first time the site runs, so a fresh database needs no setup.
 let made;export const tables=db=>made??=db.batch([db.prepare('CREATE TABLE IF NOT EXISTS roles ( take INTEGER NOT NULL, id TEXT NOT NULL, owner TEXT NOT NULL, period TEXT NOT NULL, name TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (take, id))'),
   db.prepare('CREATE INDEX IF NOT EXISTS roles_owner ON roles (owner, period)'),
-  db.prepare('CREATE TABLE IF NOT EXISTS films2 (k TEXT PRIMARY KEY, g TEXT NOT NULL, dir TEXT NOT NULL, p TEXT NOT NULL)')]).catch(e=>{made=null;throw e});
+  db.prepare('CREATE TABLE IF NOT EXISTS films4 (k TEXT PRIMARY KEY, g TEXT NOT NULL, dir TEXT NOT NULL, p TEXT NOT NULL)')]).catch(e=>{made=null;throw e});
 // Official Letterboxd sign-in. Off until LB_CLIENT_ID, LB_CLIENT_SECRET and SESSION_SECRET are set. The access
 // token lives only inside an encrypted, HttpOnly cookie and is never stored in the database.
 export const lb=e=>e.LB_BASE||'https://api.letterboxd.com/api/v0',oauthOn=e=>!!(e.LB_CLIENT_ID&&e.LB_CLIENT_SECRET&&e.SESSION_SECRET);

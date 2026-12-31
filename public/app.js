@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),store={get(k,d){try{return JSON.parse(localStorage.getItem('lbw-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('lbw-'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('lbw-'+k)}catch{}}};
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let take=1;
-TAGS=store.get('tags2',{});
+TAGS=store.get('tags3',{});
 let L=store.get('log')||sampleLog(),year,S,match,A=[],idx=0,t0=performance.now(),held=null,db=true,claims={},conf={films:false},assign=store.get('assign',{}),passed=store.get('passed',{}),busy=false;
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const say=(m)=>{$('msg').textContent=m};
@@ -13,7 +13,7 @@ function cast(){const k=key(),o=others();let ps=passed[k]||[];const held0=!L.sam
   else{m=castFor(S,new Set([...o,...ps]),k);if(!m&&ps.length){passed[k]=ps=[];m=castFor(S,o,k)}
     if(!m){m=castFor(S,new Set(),k);say('Every role has been taken, so the cast list is starting a second run.')}}
   match=m;if(!L.sample){assign[k]=m.c.id;store.set('assign',assign);store.set('passed',passed)}}
-for(const k of['tags','posters'])store.del(k);
+for(const k of['tags','posters','tags2','posters2'])store.del(k);
 const nm=()=>$('name').value.trim();
 function build(jump){if(!S||!S.n)return;const cur=A[idx]?.id;A=story(S,nm(),match.c,evidence(S,match));idx=Math.max(0,A.findIndex(a=>a.id===(jump||cur)));
   $('segs').replaceChildren(...A.map((s,i)=>{const b=el('button',{type:'button',onclick:()=>go(i)},el('i',{},el('b')));b.setAttribute('aria-label',`Card ${i+1}: ${s.alt}`);return b}));if(jump)go(idx);else{draw();sync2()}}
@@ -21,7 +21,7 @@ function build(jump){if(!S||!S.n)return;const cur=A[idx]?.id;A=story(S,nm(),matc
 let pal2=store.get('friend');
 function friendly(){S.friend=null;if(!pal2||L.sample||!S.n)return;const F=stats({log:pal2.log},'recent');if(F.n&&F.known.length)S.friend={name:pal2.name,...matchPct(S,F)}}
 $('frform').onsubmit=async e=>{e.preventDefault();const u=$('fr').value.trim().replace(/^@/,'').replace(/^(https?:\/\/)?(www\.)?letterboxd\.com\//i,'').split('/')[0].toLowerCase(),n=$('frnote');if(!u){pal2=null;store.del('friend');refresh('buddy');n.textContent='Friend removed.';return}
-  if(L.sample){n.textContent='Add your own films first, then compare.';return}$('frgo').disabled=true;n.textContent='Reading their latest films…';try{const r=await api('diary?u='+encodeURIComponent(u));if(!r.log.length)n.textContent='They have no public films in their diary yet.';else{const F=stats({log:r.log},'recent'),q=F.unknown.filter(x=>!TAGS[norm(x.n)+'|'+x.y]).slice(0,48);for(let i=0;i<q.length;i+=10){const a=await api('films',{films:q.slice(i,i+10).map(f=>({n:f.n,y:f.y}))});for(const k in a.films){TAGS[k]=a.films[k].slice(0,2);POSTERS[k]=a.films[k][2]}}store.set('tags2',TAGS);
+  if(L.sample){n.textContent='Add your own films first, then compare.';return}$('frgo').disabled=true;n.textContent='Reading their latest films…';try{const r=await api('diary?u='+encodeURIComponent(u));if(!r.log.length)n.textContent='They have no public films in their diary yet.';else{const F=stats({log:r.log},'recent'),q=F.unknown.filter(x=>!TAGS[norm(x.n)+'|'+x.y]).slice(0,48);for(let i=0;i<q.length;i+=10){const a=await api('films',{films:q.slice(i,i+10).map(f=>({n:f.n,y:f.y}))});for(const k in a.films){TAGS[k]=a.films[k].slice(0,2);POSTERS[k]=a.films[k][2]}}store.set('tags3',TAGS);
       pal2={name:u.slice(0,24),log:r.log};store.set('friend',pal2);refresh('match');n.textContent=S.friend?`You and ${pal2.name} are a ${S.friend.pct}% match, going by their latest ${S.friend.n} films. It is now a card in your story.`:'Could not place enough of their films to compare.'}}catch(x){n.textContent=WHY[x.code]||'Something went wrong. Please try again.'}$('frgo').disabled=false};
 let pals=store.get('pals',{});
 function refresh(jump){S=stats(L,year);S.palN=pals[key()]||0;friendly();if(!S.n){say(`No films with a ${year} date in this export. Try another year.`);return}cast();build(jump);role();badges();castList();studyBtn();nudge();posters()}
@@ -43,8 +43,8 @@ async function openAch(id){const a=S.ach.find(x=>x.id===id);if(!a)return;const x
   if(!$('ad').open)$('ad').showModal();$('ad').scrollTop=0;if(!L.length||!conf.films)return;await find(L);if(adid!==id)return;L.forEach((f,i)=>{const u=purl(f,'w185');if(u){const im=el('img',{src:u,alt:''});im.onload=()=>tiles[i].firstChild.replaceChildren(im)}})}
 $('ax').onclick=()=>$('ad').close();$('ad').onclick=e=>{if(e.target===$('ad'))$('ad').close()};$('ad').onclose=()=>{adid='';if(paused&&held!==null)toggle();paused=false};
 // Finds official posters for the films on screen, then redraws. `cast` covers the whole cast list and waits until it is near.
-Object.assign(POSTERS,store.get('posters2',{}));let pjob=0;
-async function find(list){const need=[...new Map(list.filter(f=>POSTERS[fkey(f)]===undefined).map(f=>[fkey(f),f])).values()];for(let i=0;i<need.length;i+=10){try{const r=await api('films',{films:need.slice(i,i+10).map(f=>({n:f.film||f.n,y:f.y}))});for(const k in r.films)POSTERS[k]=r.films[k][2]}catch{return}}if(need.length)store.set('posters2',POSTERS)}
+Object.assign(POSTERS,store.get('posters3',{}));let pjob=0;
+async function find(list){const need=[...new Map(list.filter(f=>POSTERS[fkey(f)]===undefined).map(f=>[fkey(f),f])).values()];for(let i=0;i<need.length;i+=10){try{const r=await api('films',{films:need.slice(i,i+10).map(f=>({n:f.film||f.n,y:f.y,g:f.film?f.g:(look(f.n,f.y)?.g||'')}))});for(const k in r.films)POSTERS[k]=r.films[k][2]}catch{return}}if(need.length)store.set('posters3',POSTERS)}
 const fload=(c,big)=>iload(face(c.id).p,big==='max'?'original':big?'w1280':'w300');
 async function posters(){if(!conf.films||!S?.n)return;const j=++pjob,ch=match.c,top=S.top,wall=wallOf(S);fload(ch,1).then(()=>{if(j===pjob){role();draw()}});await find(top);if(j!==pjob)return;await Promise.all([fload(ch,1),S.bud&&fload(S.bud.c,1),...top.map(f=>pload(f,'w780'))]);role();draw();await Promise.all([0,1,2,3].map(async q=>{for(let i=q*16;i<wall.length;i+=64){const l=wall.slice(i,i+16);await find(l);if(j!==pjob)return;await Promise.all(l.map(f=>pload(f,'w185')));draw()}}))}
 async function castPosters(){for(let i=0;i<CAST.length;i+=16){const l=CAST.slice(i,i+16);await Promise.all(l.map(c=>fload(c)));for(const c of l){const v=cards.get(c.id)?.n.querySelector('canvas');if(v)art(v.getContext('2d'),c,0,0,160,240,9)}}}
@@ -131,7 +131,7 @@ async function load(files){try{say('Reading your films…');const T={};const put
 $('file').onchange=e=>{load([...e.target.files]);e.target.value=''};
 const dz=$('drop');for(const ev of['dragover','dragleave','drop'])addEventListener(ev,e=>{e.preventDefault();dz.classList.toggle('over',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files.length)load([...e.dataTransfer.files])});
 $('sample').onclick=()=>{L=sampleLog();years();$('name').value='Sample';held=still?9:null;refresh('cover');pl();say('Playing a made-up diary.')};
-$('forget').onclick=()=>{pal2=null;store.del('friend');$('fr').value='';$('frnote').textContent='';store.del('log');store.del('name');store.del('tags2');TAGS={};$('sample').click();say('Your films are cleared from this browser.')};
+$('forget').onclick=()=>{pal2=null;store.del('friend');$('fr').value='';$('frnote').textContent='';store.del('log');store.del('name');store.del('tags3');TAGS={};$('sample').click();say('Your films are cleared from this browser.')};
 $('year').onchange=e=>{year=e.target.value;say('');refresh('cover')};
 let nt;$('name').oninput=()=>{clearTimeout(nt);nt=setTimeout(()=>{if(!L.sample)store.set('name',nm());build();role()},250)};
 $('find').oninput=$('open').onchange=castList;
@@ -142,9 +142,9 @@ let studying=0;
 async function study(keep){const me=++studying,b=$('study'),log=L,list=S.unknown.filter(u=>!TAGS[norm(u.n)+'|'+u.y]).sort((a,b)=>b.r-a.r).slice(0,640);if(!list.length||L.sample)return;b.disabled=true;let done=0;
   const one=async l=>{const r=await api('films',{films:l.map(f=>({n:f.n,y:f.y}))});for(const k in r.films){TAGS[k]=r.films[k].slice(0,2);POSTERS[k]=r.films[k][2]}done+=l.length;if(me===studying)b.textContent=`Studying ${Math.min(done,list.length)} of ${list.length} films…`};
   const jobs=[];for(let i=0;i<list.length;i+=10)jobs.push(list.slice(i,i+10));let bad=0;await Promise.all([0,1,2].map(async()=>{while(jobs.length&&bad<3&&me===studying&&log===L)try{await one(jobs.shift())}catch{bad++}}));
-  b.disabled=false;if(me!==studying||log!==L)return;store.set('posters2',POSTERS);if(done)learned(keep===true);else{say('The film lookup is not answering right now. Your result still uses the films it knows.');studyBtn()}}
+  b.disabled=false;if(me!==studying||log!==L)return;store.set('posters3',POSTERS);if(done)learned(keep===true);else{say('The film lookup is not answering right now. Your result still uses the films it knows.');studyBtn()}}
 $('study').onclick=()=>study();
-function learned(keep){store.set('tags2',TAGS);const k=key();if(!keep&&!claims[assign[k]]?.mine){delete assign[k];passed[k]=passed[k]||[]}refresh();say(`Studied. ${S.known.length} of ${S.U.length} films now shape your result.`)}
+function learned(keep){store.set('tags3',TAGS);const k=key();if(!keep&&!claims[assign[k]]?.mine){delete assign[k];passed[k]=passed[k]||[]}refresh();say(`Studied. ${S.known.length} of ${S.U.length} films now shape your result.`)}
 async function api(p,body,method){const r=await fetch('/api/'+p,method||body?{method:method||'POST',headers:{'content-type':'application/json'},body:body&&JSON.stringify(body)}:{}),j=await r.json().catch(()=>({}));if(!r.ok&&r.status!==409)throw Object.assign(Error(j.error||'server'),{code:j.error||'server'});return j}
 
 // reading a diary by username
@@ -175,7 +175,7 @@ $('copen').onclick=()=>setTimeout(()=>{gi=gfrom=3;gt=0;$('cdt').textContent='Fin
 $('exp').onclick=e=>{if(conf.user){e.preventDefault();pull()}else if(!conf.oauth){e.preventDefault();$('cdt').textContent='How to connect';openGuide()}};
 $('disc').onclick=async()=>{try{await api('logout',{})}catch{}conf.user=null;$('forget').click()};
 async function pull(){say('Reading your whole diary…');const log=[];let c='',u='';try{do{const r=await api('diary'+(c?'?cursor='+encodeURIComponent(c):''));log.push(...r.log);u=r.user;c=r.next;say(`Reading your diary: ${log.length} films…`)}while(c&&log.length<20000);
-    if(!log.length){say('Your diary has no films in it yet.');return}for(const e of log){if(e.g)TAGS[norm(e.n)+'|'+e.y]=[e.g,e.dir];delete e.g;delete e.dir}store.set('tags2',TAGS);useLog({log,diary:true,user:u});say(`Read all ${log.length} diary entries.`)}
+    if(!log.length){say('Your diary has no films in it yet.');return}for(const e of log){if(e.g)TAGS[norm(e.n)+'|'+e.y]=[e.g,e.dir];delete e.g;delete e.dir}store.set('tags3',TAGS);useLog({log,diary:true,user:u});say(`Read all ${log.length} diary entries.`)}
   catch(e){if(e.code==='signed-out')conf.user=null;nudge();say(WHY[e.code]||'Something went wrong. Please try again.')}}
 $('userform').onsubmit=async e=>{e.preventDefault();const u=$('user').value.trim().replace(/^@/,'').replace(/^(https?:\/\/)?(www\.)?letterboxd\.com\//i,'').split('/')[0].toLowerCase();if(!u){$('user').focus();return}$('usergo').disabled=true;say('Reading your diary…');
   try{const r=await api('diary?u='+encodeURIComponent(u));if(!r.log.length)say('That diary has no public films in it yet.');else{const{n,added}=addNew(r,u);useLog(n);say(n.recent?`Read your latest ${n.log.length} films.`:added?`Added ${added} new film${added>1?'s':''}. You now have ${n.log.length} in all.`:`You are up to date with ${n.log.length} films.`)}}
