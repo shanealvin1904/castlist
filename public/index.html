@@ -86,12 +86,13 @@ h1{font-size:clamp(34px,5.4vw,64px)}
 </div></div></section>
 <style>
 #badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 16px;margin-top:28px}
-.bd{display:grid;justify-items:center;text-align:center;gap:6px;align-content:start}
-.bd svg{width:116px;height:116px}.bd.on svg path{animation:sp 24s linear infinite;transform-origin:50% 50%}
-.bd h3{font:800 17px/1.2 Figtree,sans-serif}.bd .bar{width:100px;height:5px;border-radius:3px;background:#38444f;overflow:hidden}.bd .bar i{display:block;height:100%;background:var(--b)}
+.bd{background:none;color:#fff;padding:10px 4px;border-radius:14px;font:400 16px/1.35 Figtree,sans-serif;display:grid;justify-items:center;text-align:center;gap:6px;align-content:start}
+.bd:hover{background:#2c3743}.bd svg{width:116px;height:116px}.bd.on svg path{animation:sp 24s linear infinite;transform-origin:50% 50%}
+.bd strong{font:800 17px/1.2 Figtree,sans-serif}
+.bar{display:block;width:100px;height:5px;border-radius:3px;background:#38444f;overflow:hidden}.bar i{display:block;height:100%;background:var(--b)}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
-<section class="band" style="background:var(--up)"><div class="in"><h2>Achievements</h2><p class="mut" id="bdsum" style="margin-top:10px"></p><div id="badges"></div></div></section>
+<section class="band" style="background:var(--up)"><div class="in"><h2>Achievements</h2><p class="mut" id="bdsum" style="margin-top:10px"></p><p class="sm mut" style="margin-top:4px">Tap one to see what it means and how you earned it.</p><div id="badges"></div></div></section>
 <style>
 #tools{margin:20px 0}#tools input{flex:1 1 200px;max-width:320px}
 #cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:18px 12px}
@@ -117,6 +118,8 @@ progress{width:100%;accent-color:var(--g);height:12px}
 #cdb{margin-top:16px}#cd .dim{background:#2c3743;color:#fff}@media(max-width:640px){#cd{padding:14px}#cdg{grid-template-columns:minmax(0,1fr);gap:8px}#gs button{padding:5px 6px;min-height:40px;font-size:15px}}</style>
 <dialog id="cd" aria-labelledby="cdt"><h3 id="cdt">How to connect</h3><div id="cdg"><canvas id="gcv" width="1000" height="750" role="img" aria-label="Animation of the steps listed beside it"></canvas><ol id="gs"></ol></div>
 <div class="row" id="cdb"><a class="btn" id="copen" href="https://letterboxd.com/data/export/" target="_blank" rel="noopener">Open Letterboxd</a><button id="cpick" class="dim">Choose my file</button><button class="alt" id="gp">Pause</button><button class="alt" id="cx">Close</button></div></dialog>
+<style>#ad{width:min(520px,calc(100vw - 24px));padding:24px;overflow:auto}#ad header{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center}#am svg{width:96px;height:96px;display:block}#ad h3{font-size:clamp(24px,6vw,32px)}#as{font-weight:700;margin-top:6px;color:var(--mut)}#aw{margin-top:18px;color:#c5d2de}#ah{margin-top:8px;font-weight:700;font-size:18px;line-height:1.4}#ab .bar{width:100%;height:8px;margin-top:14px}#afh{margin-top:22px;font:800 16px/1.2 Figtree,sans-serif}#af{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px}#af .ph{aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:#2c3743;display:grid;place-items:center;text-align:center;padding:0}#af .ph b{font-size:12px;line-height:1.2;padding:6px;overflow-wrap:anywhere}#af img{width:100%;height:100%;max-height:none;object-fit:cover;margin:0;border-radius:0}#af span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.3;margin-top:5px;color:#c5d2de}@media(max-width:420px){#af{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+<dialog id="ad" aria-labelledby="at"><header><div id="am"></div><div><h3 id="at"></h3><p id="as"></p></div></header><p id="aw"></p><p id="ah"></p><div id="ab"></div><h4 id="afh" style="margin-bottom:0"></h4><ul id="af"></ul><p class="sm mut" id="amore" style="margin-top:10px"></p><div class="row" style="margin-top:20px"><button id="ax">Close</button></div></dialog>
 <dialog id="dlg"><h3 id="dt"></h3><progress id="dp" max="1" value="0"></progress><div id="dm"></div><p class="sm mut" id="dn"></p><div class="row" style="margin-top:12px"><button id="dsh" hidden>Share</button><button id="ds" class="alt">Save to device</button><button id="dx" class="alt">Close</button></div></dialog>
 <script src="/jszip.min.js" defer></script>
 <script src="/mp4-muxer.min.js" defer></script><script src="data.js" defer></script><script src="study.js" defer></script><script defer src="faces.js"></script>

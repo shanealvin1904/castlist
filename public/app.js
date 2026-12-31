@@ -29,8 +29,17 @@ function role(){const c=match.c,x=$('rolecv').getContext('2d');x.setTransform(.6
   $('claimnote').textContent=L.sample?'This is a made-up diary. Add your own films above to be cast.':mine?'This role is yours on the cast list.':db?'Taking the role puts the name above on the public cast list, so nobody else gets this character.'+(take>1?` This is take ${take}: the whole cast was handed out once already.`:''):'No character repeats on this device.'}
 function badges(){const on=S.ach.filter(a=>a.on).length;$('bdsum').textContent=`${on} of ${S.ach.length} unlocked for ${S.label.toLowerCase()}${L.sample?', from the sample diary':''}.`;
   let d='';for(let i=0;i<=96;i++){const q=i/96*Math.PI*2,k=54*(1+.055*Math.cos(q*14));d+=(i?'L':'M')+(60+Math.cos(q)*k).toFixed(1)+' '+(60+Math.sin(q)*k).toFixed(1)}
-  const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt()+';');
-  $('badges').innerHTML=[...S.ach].sort((a,b)=>b.on-a.on).map((a,i)=>{const f=a.on?['#ff8000','#00e054','#40bcf4'][i%3]:'#46535f',z=String(a.show).length>3?22:String(a.show).length>2?28:36;return`<div class="bd ${a.on?'on':''}"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="${d}Z" fill="${f}"/><circle cx="60" cy="60" r="43" fill="#14181c"/><text x="60" y="${60+z*.36}" text-anchor="middle" font-size="${z}" font-family="Dela Gothic One,Arial Black" fill="${a.on?f:'#a9b8c6'}">${esc(a.show)}</text></svg><h3>${esc(a.name)}</h3><p class="sm mut">${esc(a.detail)}</p>${a.on?'':`<div class="bar"><i style="width:${Math.min(100,a.v/a.goal*100)}%"></i></div>`}</div>`}).join('')}
+  scallop=d;$('badges').replaceChildren(...[...S.ach].sort((a,b)=>b.on-a.on).map(a=>{const b=el('button',{type:'button',className:'bd'+(a.on?' on':''),onclick:()=>openAch(a.id)});b.innerHTML=medal(a);b.append(el('strong',{textContent:a.name}),el('span',{className:'sm mut',textContent:a.detail}));if(!a.on)b.append(meter(a));return b}))}
+let scallop='',paused=false,adid='';
+const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt()+';'),tint=a=>a.on?['#ff8000','#00e054','#40bcf4'][S.ach.filter(x=>x.on).indexOf(a)%3]:'#46535f';
+const medal=a=>{const f=tint(a),z=String(a.show).length>3?22:String(a.show).length>2?28:36;return`<svg viewBox="0 0 120 120" aria-hidden="true"><path d="${scallop}Z" fill="${f}"/><circle cx="60" cy="60" r="43" fill="#14181c"/><text x="60" y="${60+z*.36}" text-anchor="middle" font-size="${z}" font-family="Dela Gothic One,Arial Black" fill="${a.on?f:'#a9b8c6'}">${esc(a.show)}</text></svg>`};
+const meter=a=>{const i=el('i');i.style.width=Math.min(100,a.v/a.goal*100)+'%';return el('span',{className:'bar'},i)};
+// Tap an achievement: what it means, how you earned it, and the films behind it.
+async function openAch(id){const a=S.ach.find(x=>x.id===id);if(!a)return;const x=explain(S,a),max=12;adid=id;if(held===null){paused=true;toggle()}
+  $('am').innerHTML=medal(a);$('am').className=a.on?'on':'';$('at').textContent=a.name;$('as').textContent=a.on?'Unlocked':'Not unlocked yet';$('as').style.color=a.on?tint(a):'';$('aw').textContent=x.what;$('ah').textContent=x.how;$('ab').replaceChildren(...(a.on?[]:[meter(a)]));
+  const L=x.films.slice(0,max),tiles=L.map(f=>el('li',{},el('div',{className:'ph'},el('b',{textContent:f.n})),el('span',{textContent:f.n+(f.r?`  ★ ${f.r}`:'')})));$('afh').textContent=L.length?x.head:'';$('afh').hidden=$('af').hidden=!L.length;$('af').replaceChildren(...tiles);$('amore').textContent=x.films.length>max?`And ${x.films.length-max} more.`:'';
+  if(!$('ad').open)$('ad').showModal();$('ad').scrollTop=0;if(!L.length||!conf.films)return;await find(L);if(adid!==id)return;L.forEach((f,i)=>{const u=purl(f,'w185');if(u){const im=el('img',{src:u,alt:'',loading:'lazy'});im.onload=()=>tiles[i].firstChild.replaceChildren(im)}})}
+$('ax').onclick=()=>$('ad').close();$('ad').onclick=e=>{if(e.target===$('ad'))$('ad').close()};$('ad').onclose=()=>{adid='';if(paused&&held!==null)toggle();paused=false};
 // Finds official posters for the films on screen, then redraws. `cast` covers the whole cast list and waits until it is near.
 Object.assign(POSTERS,store.get('posters',{}));let pjob=0;
 async function find(list){const need=[...new Map(list.filter(f=>POSTERS[fkey(f)]===undefined).map(f=>[fkey(f),f])).values()];for(let i=0;i<need.length;i+=16){try{const r=await api('films',{films:need.slice(i,i+16).map(f=>({n:f.film||f.n,y:f.y}))});for(const k in r.films)POSTERS[k]=r.films[k][2]}catch{return}}if(need.length)store.set('posters',POSTERS)}
@@ -51,7 +60,7 @@ function studyBtn(){const n=S.unknown.filter(u=>!TAGS[norm(u.n)+'|'+u.y]).length
 // player
 const ctx=$('cv').getContext('2d');
 const time=()=>held??(performance.now()-t0)/1000;
-function draw(){if(!A.length)return;ctx.setTransform(720/W,0,0,720/W,0,0);const s=A[idx],t=still?s.dur:Math.min(time(),s.dur);frame(ctx,A,idx,t);$('cv').setAttribute('aria-label',s.alt);[...$('segs').children].forEach((b,i)=>b.firstChild.firstChild.style.width=(i<idx?100:i>idx?0:t/s.dur*100)+'%')}
+function draw(){if(!A.length)return;ctx.setTransform(720/W,0,0,720/W,0,0);const s=A[idx],t=still?s.dur:Math.min(time(),s.dur);LIVE=true;frame(ctx,A,idx,t);LIVE=false;$('cv').setAttribute('aria-label',s.alt);[...$('segs').children].forEach((b,i)=>b.firstChild.firstChild.style.width=(i<idx?100:i>idx?0:t/s.dur*100)+'%')}
 // Sound is off until asked for, as browsers require. It follows the story wherever you tap.
 let ac=null,src=null,sb=null,sbA=null,s0=0,son=false;
 const at0=()=>A.slice(0,idx).reduce((a,s)=>a+s.dur,0)+Math.min(time(),A[idx]?.dur||0);
@@ -65,7 +74,7 @@ function toggle(){if(held===null)held=time();else{if(idx===A.length-1&&held>=A[i
 if(still){held=9;$('play').hidden=true}
 let vis=true;const io=new IntersectionObserver(e=>{const v=e[0].isIntersecting;if(v&&!vis&&held===null)t0=performance.now()-pausedAt*1000;if(!v)pausedAt=time();vis=v;sync2()});let pausedAt=0;io.observe($('cv'));
 (function loop(){requestAnimationFrame(loop);if(held!==null||!vis||busy||!A.length)return;if(time()>=A[idx].dur){go(idx+1);return}draw()})();
-$('cv').onclick=e=>{const r=$('cv').getBoundingClientRect();go(idx+((e.clientX-r.left)/r.width<.33?-1:1))};
+$('cv').onclick=e=>{const r=$('cv').getBoundingClientRect();if(A[idx]?.id==='badges'){const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,h=(S.hit||[]).find(b=>Math.abs(b.x-x)<b.r&&Math.abs(b.y-y)<200);if(h)return openAch(h.id)}go(idx+((e.clientX-r.left)/r.width<.33?-1:1))};
 $('prev').onclick=()=>go(idx-1);$('next').onclick=()=>go(idx+1);$('play').onclick=toggle;
 $('cv').onkeydown=e=>{if(e.key==='ArrowLeft')go(idx-1);else if(e.key==='ArrowRight')go(idx+1);else if(e.key===' '){e.preventDefault();toggle()}};
 

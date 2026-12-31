@@ -65,9 +65,9 @@ function stats(L,year){const recent=year==='recent',all=year==='all'||recent,E=L
   S.ach=achievements(S);return S}
 
 function achievements(S){const c=Object.keys(S.dec).length,gs=Object.keys(S.g).length,mAct=S.months.filter(x=>x).length,old=S.E.filter(e=>e.y&&e.y<1960).length;
-  const tier=[10,25,50,100,200,365,500,1000],hit=tier.filter(t=>S.n>=t).pop()||10;
+  const tier=TIERS.map(t=>t[0]),hit=tier.filter(t=>S.n>=t).pop()||10;
   const A=(id,name,v,goal,detail,show)=>({id,name,v,goal,on:v>=goal,detail,show:show??v});
-  const L=[A('count',{10:'First reel',25:'Regular seat',50:'Half century',100:'Century club',200:'Double century',365:'Film a day',500:'Projectionist',1000:'Lives at the cinema'}[hit],S.n,hit,S.n+' films logged',hit+(S.n>=hit?'+':'')),
+  const L=[A('count',Object.fromEntries(TIERS)[hit],S.n,hit,S.n+' films logged',hit+(S.n>=hit?'+':'')),
    A('marathon','Triple bill',S.maxDay[1],3,S.maxDay[1]>=3?S.maxDay[1]+' films on '+nice(S.maxDay[0]):'3 films in one day'),
    A('streak','On a roll',S.streak,5,S.streak>=5?S.streak+' days in a row':'5 days in a row'),
    A('cal','Full calendar',mAct,12,'A film in all 12 months'),
@@ -83,6 +83,27 @@ function achievements(S){const c=Object.keys(S.dec).length,gs=Object.keys(S.g).l
    A('hor','Lights on, please',S.g.h||0,8,(S.g.h||0)>=8?S.g.h+' horror films':'8 horror films')];
   if(!S.all)L.push(A('new','Opening night',S.fresh,10,S.fresh>=10?S.fresh+' releases from '+S.year:'10 releases from '+S.year));
   return L}
+
+// What an achievement means and how this diary earned it, with the films that count towards it.
+const TIERS=[[10,'First reel'],[25,'Regular seat'],[50,'Half century'],[100,'Century club'],[200,'Double century'],[365,'Film a day'],[500,'Projectionist'],[1000,'Lives at the cinema']];
+function explain(S,a){const P=(n,w)=>`${n} ${w}${n===1?'':'s'}`,left=Math.max(0,a.goal-a.v),y=S.recent?'lately':S.all?'so far':'in '+S.year,at=f=>S.E.filter(f),un=l=>[...new Map(l.map(e=>[norm(e.n)+'|'+e.y,e])).values()].sort((p,q)=>(q.r||0)-(p.r||0)),go=w=>`${P(left,w)} to go.`,r=(what,how,films=[],head='The films that count')=>({what,how,films:un(films),head});
+  switch(a.id){
+  case'count':{const n=TIERS.find(t=>t[0]>S.n);return r('This one grows with your diary. The more films you log, the higher the badge.',`You logged ${P(S.n,'film')} ${y}.`+(n?` Next is ${n[1]} at ${n[0]}, ${P(n[0]-S.n,'film')} away.`:' That is the highest there is.'))}
+  case'marathon':return r('Watch three or more films in a single day.',S.maxDay[1]?`Your biggest day was ${nice(S.maxDay[0])}, with ${P(S.maxDay[1],'film')}.`+(a.on?'':' '+go('more film')):'None of your films have a date yet.',S.maxDay[1]>1?at(e=>e.d===S.maxDay[0]):[],'What you watched that day');
+  case'streak':{const ds=[...new Set(S.E.filter(e=>e.d).map(e=>e.d))].sort();let b=[],c=[];for(const d of ds){c=c.length&&num(d)===num(c[c.length-1])+1?[...c,d]:[d];if(c.length>b.length)b=c}return r('Watch at least one film every day, five days in a row.',b.length>1?`Your longest run was ${b.length} days, from ${nice(b[0])} to ${nice(b[b.length-1])}.`+(a.on?'':' '+go('more day')):'No two days in a row yet.',b.length>1?at(e=>b.includes(e.d)):[],'The films in that run')}
+  case'cal':{const z=S.months.map((v,i)=>v?'':MON[i]).filter(Boolean),m=S.months.indexOf(Math.min(...S.months));return r('Log a film in every month of the year.',a.on?`No month went without one. Your quietest was ${MON[m]} with ${S.months[m]}.`:`${P(a.v,'month')} done. Still empty: ${z.join(', ')}.`)}
+  case'month':return r('Watch 15 films or more in one month.',a.v?`${MON[S.bigMonth]} was your biggest month, with ${P(a.v,'film')}.`+(a.on?'':' '+go('more film')):'None of your films have a date yet.',a.v?at(e=>e.d&&+e.d.slice(5,7)-1===S.bigMonth):[],a.v?'Your '+MON[S.bigMonth]:'');
+  case'time':return r('Watch films from six different decades.',`Yours come from ${P(a.v,'decade')}: ${Object.keys(S.dec).sort().map(d=>d+'s').join(', ')}.`+(a.on?'':' '+go('more decade')),Object.keys(S.dec).sort().map(d=>S.U.find(u=>Math.floor(u.y/10)*10===+d)).filter(Boolean),'One from each decade');
+  case'old':return r('Watch three films made before 1960.',a.v?`You watched ${a.v}.`+(a.on?` The oldest is ${S.oldest.n}, from ${S.oldest.y}.`:' '+go('more film')):'None yet. Something in black and white is a good start.',at(e=>e.y&&e.y<1960));
+  case'gen':return r('Watch films across 12 different genres.',a.v?`You covered ${a.v}: ${S.genres.map(g=>GENRES[g[0]]).join(', ')}.`+(a.on?'':' '+go('more genre')):'Your films are still being studied.');
+  case'five':return r('Give eight films the full five stars.',`You gave ${P(a.v,'film')} five stars.`+(a.on?' You love easily, and that is a gift.':' '+go('more film')),at(e=>e.r===5),'Your five-star films');
+  case'half':return r('Give a film half a star, the lowest rating there is.',a.v?`You did it ${a.v===1?'once':a.v===2?'twice':a.v+' times'}. No mercy.`:'You have not been that harsh yet.',at(e=>e.r===.5),'The unlucky ones');
+  case'enc':return r('Go back to films you have already seen, five times.',`You logged ${P(a.v,'rewatch').replace('rewatchs','rewatches')}.`+(a.on?'':` ${left} to go.`),at(e=>e.w),'The ones you went back to');
+  case'dir':return r('Watch four films by the same director.',a.v?`You watched ${P(a.v,'film')} by ${S.dir[0]}.`+(a.on?'':' '+go('more film')):'Your films are still being studied.',a.v>1?S.known.filter(u=>u.f.dir===S.dir[0]):[],a.v>1?'By '+S.dir[0]:'');
+  case'week':return r('Watch at least half of your films on a Saturday or Sunday.',S.dated?`${S.wk[6]} on Saturdays and ${S.wk[0]} on Sundays. That is ${a.v}% of your dated films.`:'None of your films have a date yet.');
+  case'hor':return r('Watch eight horror films.',a.v?`You got through ${a.v}.`+(a.on?' Sleep well.':' '+go('more film')):'None yet. Leave the lights on.',S.known.filter(u=>u.f.g.includes('h')));
+  case'new':return r(`Watch 10 films in the year they came out.`,`You watched ${P(a.v,'film')} released in ${S.year}.`+(a.on?'':' '+go('more film')),at(e=>e.y===+S.year),'New in '+S.year)}
+  return r(a.detail,'')}
 
 // Why a film made the top four, using only what is in the diary. The first line is short, the rest is the detail.
 function topWhy(S,u,i,used={}){const o=[],up=u.r-S.avg,add=(k,t,v)=>o.push([k,t,v-(used[k]||0)*1.1]),g=u.f&&[...u.f.g].filter(c=>c!=='d').sort((a,b)=>(S.g[b]||0)-(S.g[a]||0))[0];
