@@ -131,11 +131,11 @@ function story(S,name,ch,ev,claimed){const A=[],add=(id,bg,dur,alt,draw)=>A.push
     const e=ev[ev.length-1];if(e&&y<1560){c.fillStyle=ink;c.globalAlpha=out(t,1.3);c.fillRect(80,y+34,140,8);c.globalAlpha=1;text(c,e,80,y+66,{s:42,d:0,f:ink,t,at:1.35,max:2,lh:1.25})}
     tail(c,ink)});
   // The friend you are, the buddy you would have on screen, and a real friend if one was added.
-  const chum=palFor(S),bud=buddyFor(S,ch,name||'x');S.bud=bud;
+  const chum=palFor(S,name||'x',S.palN||0),bud=buddyFor(S,ch,name||'x');S.bud=bud;
   add('pal',B,5.4,`In the group chat you are ${chum.title}. ${chum.why}`,(c,t)=>{let y=text(c,'In the group chat, you are',80,190,{s:52,d:0,f:K,t});y=text(c,chum.title.toLowerCase(),80,y+4,{s:118,min:70,max:3,f:K,t,at:.2,w:920});
     const by=Math.max(y+70,760),bub=(str,Y,me,at,col)=>{const k=pop(t,at,.45);if(k<=0)return 0;fnt(c,50);const L=lines(c,str,600),w=Math.max(...L.map(l=>c.measureText(l).width))+88,h=L.length*64+56,X=me?1000-w:80;c.save();c.translate(me?1000:80,Y+h);c.scale(k,k);c.translate(me?-1000:-80,-Y-h);rr(c,X,Y,w,h,46,col);poly(c,me?[[960,Y+h-46],[1024,Y+h+6],[930,Y+h]]:[[120,Y+h-46],[56,Y+h+6],[150,Y+h]],col);c.textAlign='left';c.fillStyle=me?K:WH;fnt(c,50);L.forEach((l,i)=>c.fillText(l,X+44,Y+74+i*64));c.restore();return h};
-    let Y=by;Y+=(bub('Movie tonight?',Y,0,.9,K)||120)+44;if(t>1.7&&t<2.7){rr(c,800,Y,200,110,46,G);for(let i=0;i<3;i++)circ(c,850+i*50,Y+55-Math.max(0,Math.sin(t*9-i*.8))*16,14,K)}if(t>=2.7){Y+=(bub(chum.reply,Y,1,2.7,G)||120)+44;bub('Every time.',Y,0,3.5,K)}
-    text(c,chum.why,80,Math.min(1590,Math.max(Y+190,1400)),{s:50,d:0,max:2,f:K,t,at:3.9,lh:1.2});tail(c)});
+    let Y=by;Y+=(bub(chum.ask,Y,0,.9,K)||120)+44;if(t>1.7&&t<2.7){rr(c,800,Y,200,110,46,G);for(let i=0;i<3;i++)circ(c,850+i*50,Y+55-Math.max(0,Math.sin(t*9-i*.8))*16,14,K)}if(t>=2.7){Y+=(bub(chum.reply,Y,1,2.7,G)||120)+44;bub(chum.then,Y,0,3.5,K)}
+    text(c,chum.why,80,Math.min(1590,Math.max(Y+190,1400)),{s:50,d:0,max:2,f:K,t,at:3.9,lh:1.2});if(LIVE&&chum.of>1)text(c,`Tap the chat to see another side of you (${chum.at+1} of ${chum.of})`,W/2,1836,{s:32,d:0,f:K,al:'center',t,at:1});tail(c)});
   if(bud)add('buddy',O,5.6,`Your film buddy is ${bud.c.n} from ${bud.c.film}. ${bud.sh.join('. ')}`,(c,t)=>{text(c,'Your film buddy is',80,190,{s:60,d:0,f:K,t});const m=cl((t-.3)/.5),e=1-(1-m)**3,b=t>.8?Math.exp(-(t-.8)*5)*Math.sin((t-.8)*26)*.12:0;
     for(const[q,d]of[[ch,-1],[bud.c,1]]){c.save();c.translate(540+d*(700-485*e),650);c.rotate(d*(.09+b));c.fillStyle='#0004';c.beginPath();c.roundRect(-188,-284,400,600,18);c.fill();c.beginPath();c.roundRect(-200,-300,400,600,18);c.clip();art(c,q,-200,-300,400,600,t);c.restore()}
     if(t>.8){for(let i=0;i<12;i++){const a=i*.5236,r=out(t,.8,.5)*330;c.globalAlpha=1-cl((t-1)/.7);star(c,540+Math.cos(a)*r,650+Math.sin(a)*r,18,WH)}c.globalAlpha=1;const k=pop(t,.8,.4);circ(c,540,650,86*k,K);if(k>.5)star(c,540,653,52*k,G)}

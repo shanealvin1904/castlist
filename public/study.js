@@ -139,9 +139,57 @@ function buddyFor(S,ch,seed){const out=new Set(CAST.filter(c=>c.id===ch.id||norm
   if(g)sh.push(`You would both pick ${GENRES[g].toLowerCase()} without a vote`);
   sh.push({H:'Neither of you hands out praise for free',G:'You would both leave the cinema smiling',R:'Neither of you minds seeing it again',B:'Neither of you knows how to stop at one',X:'You would both happily watch something ancient',W:'Your weekends are already booked together',S:'You both choose carefully, then commit',O:'You both follow a director to the end',N:'You would both be there on opening night'}[h]||'You would argue about the ending all the way home');
   if(m.u)sh.push(m.u.r>=3.5?`You already gave their film ${m.u.r} stars`:'You have already seen their film');return{c,sh}}
-// Who you are in the group chat.
-const PALS={B:['The one who has already seen it','Seen it. Twice this week. Go.'],H:['The one with notes','It was fine. I have 14 notes.'],G:['The one who loved it','Best film ever made. Again.'],R:['The one who says "again?"','Yes. But we are rewatching.'],X:['The one with a film from 1954','Only if it is in black and white.'],W:['The weekend planner','Saturday. 7 pm. Snacks sorted.'],O:['The director completist',''],N:['The opening-night friend','Already booked us four seats.'],S:['The one who picks well','One film. But a perfect one.']};
-function palFor(S){const k=['B','H','X','O','R','N','G','W','S'].find(h=>S.habits.has(h)),p=PALS[k]||['The one who says yes to anything','I am in. What are we watching?'];return{title:p[0],reply:k==='O'?`Only if ${S.dir[0]} made it.`:p[1],why:k?HAB[k](S):`${S.n} films, and no two weeks looked the same.`}}
+// Who you are in the group chat. Each type is: title, your reply to the question, what the chat says next, and the
+// habit that has to be true, given as the line that proves it. The name picks one that fits; tapping the card shows the next.
+const SH=(S,g,n=4,q=.2)=>(S.g[g]||0)>=n&&S.g[g]/(S.known.length||1)>=q?`You watched ${S.g[g]} ${GENRES[g].toLowerCase()} films.`:'',PART=(n,t)=>Math.round(n/t*100);
+const PALS=[
+ ['The one who has already seen it','Seen it. Twice this week. Go.','Every time.',S=>S.maxDay[1]>=4?`You watched ${S.maxDay[1]} films in one day.`:''],
+ ['The one who never sleeps','One more. It is only 2 a.m.','Go to bed.',S=>S.maxDay[1]>=3?`${S.maxDay[1]} films on ${nice(S.maxDay[0])}, back to back.`:''],
+ ['The walking watchlist','I have a list. It is long.','How long?',S=>S.n>=100?`${S.n} films, and you are still going.`:''],
+ ['The human film archive','Pick a number between 1 and 500.','Not this again.',S=>S.n>=200?`You logged ${S.n} films. That is about ${Math.round(S.n/12)} full days.`:''],
+ ['The one who goes missing for a month','Sorry. I was in a phase.','We noticed.',S=>Math.max(...S.months)>=12?`${S.months[S.bigMonth]} films in ${MON[S.bigMonth]} alone.`:''],
+ ['The one with a streak to protect','Has to be tonight. My streak.','Of course.',S=>S.streak>=4?`You watched something ${S.streak} days in a row.`:''],
+ ['The one with notes','It was fine. I have 14 notes.','Here we go.',S=>S.rated>9&&S.avg<3.1?`You average ${S.avg.toFixed(1)} stars, so praise from you means something.`:''],
+ ['The tough crowd','Three stars. That is a compliment.','Is it though?',S=>S.rated>9&&S.avg<3.5&&S.fives<=S.rated*.08?`Only ${S.fives} of your ${S.rated} ratings were five stars.`:''],
+ ['The one who loved it','Best film ever made. Again.','You said that last week.',S=>S.rated>4&&S.avg>=3.7?`You average ${S.avg.toFixed(1)} stars. You go in hoping to love it.`:''],
+ ['The five-star machine','Five stars. No notes.','You always say that.',S=>S.fives>=10?`You gave ${S.fives} films the full five stars.`:''],
+ ['The one who walks out angry','Half a star. I want my evening back.','That bad?',S=>S.halves?`You gave ${S.halves===1?'one film':S.halves+' films'} half a star.`:''],
+ ['The diplomat','It had good moments.','So, no.',S=>S.rated>19&&(S.hist[5]+S.hist[6])/S.rated>=.4?`${PART(S.hist[5]+S.hist[6],S.rated)}% of your ratings were 3 or 3.5 stars.`:''],
+ ['The mystery critic','I watched it. I will not say more.','Stars at least?',S=>S.n>9&&S.rated/S.n<.4?`You rated only ${S.rated} of your ${S.n} films.`:''],
+ ['The one who says "again?"','Yes. But we are rewatching.','The same one?',S=>S.rew>=5?`${S.rew} of your ${S.n} were rewatches.`:''],
+ ['The one who never looks back','Something new. Always.','No comfort films?',S=>S.n>=30&&S.rew===0?`${S.n} films and not one rewatch.`:''],
+ ['The one with a film from 1954','Only if it is in black and white.','Subtitles too?',S=>S.E.filter(e=>e.y&&e.y<1960).length>=3?`Your oldest was ${S.oldest.n}, from ${S.oldest.y}.`:''],
+ ['The time traveller','Which decade are we doing?','This one?',S=>Object.keys(S.dec).length>=6?`Your films span ${Object.keys(S.dec).length} decades.`:''],
+ ['The 90s kid','Nothing after 1999, please.','Nothing newer?',S=>(S.dec[1990]||0)>=6?`${S.dec[1990]} of your films came from the 1990s.`:''],
+ ['The 2000s loyalist','They peaked in 2004.','Prove it.',S=>(S.dec[2000]||0)>=8?`${S.dec[2000]} of your films came from the 2000s.`:''],
+ ['The opening-night friend','Already booked us four seats.','What time?',S=>S.fresh>=6?`${S.fresh} of your films were released in ${S.year}.`:''],
+ ['The first day, first show person','Row F. 6 a.m. Be there.','6 a.m.?',S=>S.fresh>=20&&S.fresh/S.n>=.3?`${PART(S.fresh,S.n)}% of your films came out in ${S.year}.`:''],
+ ['The weekend planner','Saturday. 7 pm. Snacks sorted.','You are the best.',S=>S.dated>4&&S.weekend>=.45?`${Math.round(S.weekend*100)}% of your films were at the weekend.`:''],
+ ['The weeknight rebel','It is Tuesday. Perfect.','We have work.',S=>S.dated>9&&S.weekend<=.3?`${Math.round((1-S.weekend)*100)}% of your films were on weekdays.`:''],
+ ['The Friday ritual keeper','Friday. Same seats as always.','See you there.',S=>S.dated>9&&S.bigDay===5?`${S.wk[5]} of your films were on a Friday.`:''],
+ ['The Sunday scaries cure','Sunday night film. Non-negotiable.','Fine.',S=>S.dated>9&&S.bigDay===0?`${S.wk[0]} of your films were on a Sunday.`:''],
+ ['The director completist',S=>`Only if ${S.dir[0]} made it.`,'Obviously.',S=>S.dir[1]>=4?`${S.dir[1]} films by ${S.dir[0]}.`:''],
+ ['The one who picks well','One film. But a perfect one.','We trust you.',S=>S.n<30&&!S.recent?`${S.n} film${S.n===1?'':'s'}, picked with care.`:''],
+ ['The one who cries first','I am fine. It is dusty in here.','It is not dusty.',S=>SH(S,'d',10,.45)],
+ ['The hopeless romantic','Do they end up together?','No spoilers.',S=>SH(S,'r',5,.22)],
+ ['The one who picks horror at midnight','Lights off. Phones away.','Absolutely not.',S=>SH(S,'h',5,.1)],
+ ['The one who guesses the killer','It is the brother. Watch.','It is minute four.',S=>SH(S,'m',5,.12)],
+ ['The one with a plan for the heist','We need a crew of five.','For dinner?',S=>SH(S,'k',5,.18)],
+ ['The one holding their breath','No talking. It is about to happen.','What is?',S=>SH(S,'t',6,.22)],
+ ['The one who needs explosions','Does anything blow up?','It is a love story.',S=>SH(S,'a',6,.22)],
+ ['The one who explains the timeline','Okay, so there are two of him.','Draw it.',S=>SH(S,'s',5,.15)],
+ ['The one who cries at animation','It is not just for kids.','Nobody said that.',S=>SH(S,'n',5,.12)],
+ ['The one who laughs before the joke','Wait. This bit. This bit.','You are ruining it.',S=>SH(S,'c',6,.22)],
+ ['The one who watched it with subtitles','You have to hear the original.','We know.',S=>SH(S,'i',5,.18)],
+ ['The one humming the soundtrack','The score alone is worth it.','Stop humming.',S=>SH(S,'u',4,.08)],
+ ['The one who stays for the credits','Sit down. There is a scene after.','There is not.',S=>SH(S,'j',4,.08)],
+ ['The one who checks the history','That is not what they wore.','Let it go.',S=>SH(S,'o',4,.1)],
+ ['The one who picks for everybody','One that Grandma can watch too.','Good call.',S=>SH(S,'y',5,.12)],
+ ['The one who wants a quest','How many hours? Good. More.','More?',S=>SH(S,'v',6,.18)],
+ ['The one who says yes to anything','I am in. What are we watching?','Finally.',S=>Object.keys(S.g).length>=10?`You covered ${Object.keys(S.g).length} different genres.`:'']];
+const ASKS=['Movie tonight?','Film night?','What should we watch?'],ASK=[[/notes$|tough crowd|loved it|five-star|walks out|diplomat|mystery critic|humming|history|cries/,'How was the film?'],[/already seen/,'Have you seen this one?'],[/goes missing/,'Where have you been?'],[/killer|joke|breath|timeline|credits/,'Everyone watching?']];
+function palFor(S,seed='',n=0){const fit=PALS.map(p=>({p,why:p[3](S)})).filter(x=>x.why).map(x=>({...x,h:hash(seed+S.year+x.p[0])})).sort((a,b)=>a.h-b.h),x=fit.length?fit[n%fit.length]:{p:['The one who says yes to anything','I am in. What are we watching?','Finally.'],why:`${S.n} film${S.n===1?'':'s'} so far, and always up for another.`},r=x.p[1];
+  return{title:x.p[0],reply:typeof r==='function'?r(S):r,then:x.p[2],why:x.why,ask:ASK.find(a=>a[0].test(x.p[0]))?.[1]||ASKS[hash(x.p[0])%ASKS.length],of:fit.length,at:fit.length?n%fit.length:0}}
 // How alike two diaries are: the mix of genres, then films both have seen.
 function matchPct(S,F){const k=Object.keys(GENRES),v=X=>{const t=Object.values(X.gw).reduce((a,b)=>a+b,0)||1;return k.map(c=>(X.gw[c]||0)/t)},a=v(S),b=v(F),dot=a.reduce((n,x,i)=>n+x*b[i],0),len=x=>Math.sqrt(x.reduce((n,y)=>n+y*y,0))||1;
   const mine=new Map(S.U.map(u=>[norm(u.n)+'|'+u.y,u])),both=F.U.filter(u=>mine.has(norm(u.n)+'|'+u.y)).map(u=>({n:u.n,y:u.y,a:mine.get(norm(u.n)+'|'+u.y).r,b:u.r})),g=k.filter(c=>c!=='d'&&S.g[c]&&F.g[c]).sort((x,y)=>F.g[y]*S.g[y]/S.n-F.g[x]*S.g[x]/S.n)[0];
