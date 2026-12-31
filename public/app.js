@@ -118,7 +118,16 @@ function nudge(){const f=$('full'),hot=!!L.recent,has=!L.sample&&!hot;f.classLis
 // Opens the picker in the Downloads folder where the browser allows it.
 async function pickFile(){if(window.showOpenFilePicker&&!cap){try{const h=await showOpenFilePicker({startIn:'downloads',multiple:true,types:[{description:'Letterboxd file',accept:{'application/zip':['.zip'],'text/csv':['.csv']}}]});$('cd').close();load(await Promise.all(h.map(x=>x.getFile())));return}catch(e){if(e.name==='AbortError')return}}$('file').click()}
 $('have').onclick=$('cpick').onclick=pickFile;$('cx').onclick=()=>$('cd').close();
-$('exp').onclick=e=>{if(conf.user){e.preventDefault();pull()}else if(!conf.oauth)$('cd').showModal()};
+// the animated guide
+const kind=/iphone|ipad/i.test(navigator.userAgent)||(/mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1)?'ios':/android/i.test(navigator.userAgent)?'android':'desktop',gc=$('gcv').getContext('2d');let gi=0,gfrom=0,gt=0,gl=0,gh=false;
+$('gs').replaceChildren(...guideText(kind).map((s,i)=>el('li',{},el('button',{type:'button',onclick:()=>{gi=i;gt=0;gdraw()}},el('b',{textContent:i+1}),el('span',{textContent:s})))));
+function gdraw(){guide(gc,gi,still?GUIDE_STEP-.4:gt,kind==='desktop');[...$('gs').querySelectorAll('button')].forEach((b,i)=>{b.classList.toggle('on',i===gi);i===gi?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')})}
+function gloop(n){if(!$('cd').open)return;requestAnimationFrame(gloop);const d=Math.min(.1,(n-gl)/1000);gl=n;if(gh||still)return;gt+=d;if(gt>GUIDE_STEP){gt=0;gi=gi===4?gfrom:gi+1}gdraw()}
+function openGuide(at=0){gi=gfrom=at;gt=0;gh=false;$('gp').textContent='Pause';$('gp').hidden=still;$('copen').classList.toggle('dim',at>0);$('cpick').classList.toggle('dim',!at);if(!$('cd').open)$('cd').showModal();gl=performance.now();gdraw();requestAnimationFrame(gloop)}
+$('gp').onclick=()=>{gh=!gh;$('gp').textContent=gh?'Play':'Pause'};
+// Once Letterboxd is open, the guide waits on "choose my file" for when they come back.
+$('copen').onclick=()=>setTimeout(()=>{gi=gfrom=3;gt=0;$('cdt').textContent='Finish connecting';$('copen').classList.add('dim');$('cpick').classList.remove('dim')},400);
+$('exp').onclick=e=>{if(conf.user){e.preventDefault();pull()}else if(!conf.oauth){e.preventDefault();$('cdt').textContent='How to connect';openGuide()}};
 $('disc').onclick=async()=>{try{await api('logout',{})}catch{}conf.user=null;$('forget').click()};
 async function pull(){say('Reading your whole diary…');const log=[];let c='',u='';try{do{const r=await api('diary'+(c?'?cursor='+encodeURIComponent(c):''));log.push(...r.log);u=r.user;c=r.next;say(`Reading your diary: ${log.length} films…`)}while(c&&log.length<20000);
     if(!log.length){say('Your diary has no films in it yet.');return}for(const e of log){if(e.g)TAGS[norm(e.n)+'|'+e.y]=[e.g,e.dir];delete e.g;delete e.dir}store.set('tags',TAGS);useLog({log,diary:true,user:u});say(`Read all ${log.length} diary entries.`)}
