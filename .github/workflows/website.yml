@@ -1,0 +1,31 @@
+name: Publish website
+on: {workflow_dispatch: {}}
+concurrency: website
+permissions: {contents: read}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROJECT: ${{ vars.PROJECT || 'castlist' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci
+      - name: Create the site and its database the first time
+        run: |
+          npx wrangler pages project create "$PROJECT" --production-branch main || echo "Site already exists"
+          npx wrangler d1 create castlist || echo "Database already exists"
+          ID=$(npx wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s.slice(s.indexOf("["))).find(x=>x.name==="castlist");if(!d)process.exit(1);console.log(d.uuid)})')
+          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/; s/^name = .*/name = \"$PROJECT\"/" wrangler.toml
+          npx wrangler d1 execute castlist --remote --yes --file schema.sql
+      - name: Hand the poster key to the site
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: |
+          for k in TMDB_TOKEN; do
+            if [ -n "${!k}" ]; then printf '%s' "${!k}" | npx wrangler pages secret put "$k" --project-name "$PROJECT"; fi
+          done
+      - run: npm run ids && npx wrangler pages deploy --project-name "$PROJECT" --branch main

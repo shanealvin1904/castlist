@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Castlist: your year in film, wrapped</title>
+<meta name="description" content="See your Letterboxd year as an animated story, unlock achievements, and get cast as a movie character nobody else has.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14181c">
+<meta property="og:title" content="Which movie character did your year make you?"><meta property="og:description" content="Your Letterboxd year, wrapped, with a character nobody else has."><meta property="og:image" content="/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Castlist"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+@font-face{font-family:"Dela Gothic One";src:url(/dela.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;font-weight:300 900;src:url(/figtree.woff2) format("woff2");font-display:swap}
+:root{--bg:#14181c;--up:#1e252c;--line:#38444f;--ink:#fff;--mut:#a9b8c6;--o:#ff8000;--g:#00e054;--b:#40bcf4;--d:"Dela Gothic One","Arial Black",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--d);font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4.4vw,44px)}p{margin:0;max-width:62ch}
+.band{padding:clamp(32px,5vw,72px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+button,.btn,select,input{font:600 16px/1.2 Figtree,sans-serif;min-height:46px;border-radius:8px;border:0;padding:12px 18px;color:#14181c;background:var(--g);cursor:pointer}
+.btn{display:inline-flex;align-items:center;text-decoration:none}::placeholder{color:#a9b8c6;opacity:1}button.alt,.btn.alt{background:#2c3743;color:#fff}select,input{background:#2c3743;color:#fff;cursor:auto}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.mut{color:var(--mut)}.sm{font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#top{overflow:clip}
+#top .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,400px);gap:clamp(24px,5vw,72px);align-items:center}
+h1{font-size:clamp(34px,5.4vw,64px)}
+#left{display:grid;gap:20px}
+#drop{border:2px dashed #5a6b7a;border-radius:14px;padding:20px;display:grid;gap:12px;background:var(--up)}
+#drop.over{border-color:var(--g);background:#1b3327}
+#outb{display:grid;gap:12px;justify-items:start}#userform{width:100%}#user{flex:1 1 190px}summary{cursor:pointer;min-height:32px;font-weight:600}
+#file{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+#file:focus-visible+label{outline:3px solid #fff;outline-offset:2px}
+#stage{--pw:clamp(250px,calc((100vh - 290px)*.5625),400px);display:grid;gap:10px;justify-items:center}
+#segs{display:flex;gap:4px;width:100%;max-width:var(--pw)}
+#segs button{flex:1;min-height:24px;padding:10px 0;background:none;border-radius:0}
+#segs i{display:block;height:4px;border-radius:2px;background:#46535f;overflow:hidden}
+#segs b{display:block;height:100%;width:0;background:#fff}
+#cv{width:100%;max-width:var(--pw);aspect-ratio:9/16;border-radius:18px;display:block;background:#2c3440;cursor:pointer}
+#ctl{width:100%;max-width:var(--pw);display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#share{width:100%;max-width:var(--pw);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#share #vid{grid-column:1/-1}
+@media(max-width:640px){#top .in{grid-template-columns:minmax(0,1fr)}#stage{--pw:400px}}
+</style>
+<main>
+<section id="top" class="band"><div class="in">
+<div id="left">
+<h1>Your year in film, wrapped</h1>
+<p>Type your Letterboxd username and it studies what you watched, plays back your achievements, and casts you as one movie character that nobody else has.</p>
+<div id="drop">
+<div id="outb"><form id="userform" class="row"><input id="user" name="username" placeholder="Letterboxd username" aria-label="Letterboxd username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" maxlength="60"><button id="usergo">Get my wrapped</button></form>
+<p class="sm mut" id="usernote">No login, no password. This reads the latest 50 films in your public diary.</p></div>
+<details><summary>Want your whole year? Use your history file</summary><div class="row" style="margin-top:12px"><input type="file" id="file" multiple accept=".zip,.csv"><label class="btn alt" for="file">Choose the .zip</label></div><p class="sm mut" style="margin-top:8px">On the Letterboxd website: Settings, then Data, then Export your data. The file stays on this device.</p></details>
+<button class="alt" id="sample" style="justify-self:start">Play the sample</button>
+</div>
+<p id="msg" role="status"></p>
+<div class="row" id="opts">
+<label class="row">Name <input id="name" maxlength="24" autocomplete="off" style="width:150px"></label>
+<label class="row">Year <select id="year"></select></label>
+</div>
+<div class="row"><button id="study" class="alt" hidden></button><button id="forget" class="alt" hidden>Clear my films</button></div>
+<p class="sm mut" id="studynote" hidden>Looks up their genres and directors on TMDB.</p>
+</div>
+<div id="stage">
+<div id="segs"></div>
+<canvas id="cv" width="720" height="1280" role="img" tabindex="0"></canvas>
+<div id="ctl"><button class="alt" id="prev">Back</button><button class="alt" id="play">Pause</button><button class="alt" id="next">Next</button></div>
+<div id="share"><button id="vid">Make my video</button><button class="alt" id="png">Save this card</button><button class="alt" id="cap">Copy caption</button></div>
+</div>
+</div></section>
+<style>
+#role{background:var(--o);color:#14181c}
+#role .in{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+#role canvas{width:100%;aspect-ratio:1;border-radius:14px;display:block}
+#role .t{display:grid;gap:14px;justify-items:start}#role h2{font-size:clamp(32px,6vw,68px)}
+#role ul{margin:0;padding-left:20px;max-width:62ch}#role button{background:#14181c;color:#fff}
+#role button.alt{background:#fff;color:#14181c}#role :focus-visible{outline-color:#14181c}
+@media(max-width:560px){#role .in{grid-template-columns:minmax(0,1fr)}#role canvas{max-width:260px}}
+</style>
+<section id="role" class="band"><div class="in"><canvas id="rolecv" width="600" height="600" aria-hidden="true"></canvas><div class="t">
+<p id="rolefor"></p><h2 id="rolename"></h2><p id="rolefilm" style="font-weight:800;font-size:20px"></p><p id="rolewhy" style="font-size:19px"></p><ul id="roleev"></ul>
+<div class="row"><button id="claim">Take this role</button><button id="recast" class="alt">Cast me as someone else</button><button id="give" class="alt" hidden>Give up my roles</button></div><p class="sm" id="claimnote" role="status"></p>
+</div></div></section>
+<style>
+#badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 16px;margin-top:28px}
+.bd{display:grid;justify-items:center;text-align:center;gap:6px;align-content:start}
+.bd svg{width:116px;height:116px}.bd.on svg path{animation:sp 24s linear infinite;transform-origin:50% 50%}
+.bd h3{font:800 17px/1.2 Figtree,sans-serif}.bd .bar{width:100px;height:5px;border-radius:3px;background:#38444f;overflow:hidden}.bd .bar i{display:block;height:100%;background:var(--b)}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<section class="band" style="background:var(--up)"><div class="in"><h2>Achievements</h2><p class="mut" id="bdsum" style="margin-top:10px"></p><div id="badges"></div></div></section>
+<style>
+#tools{margin:20px 0}#tools input{flex:1 1 200px;max-width:320px}
+#cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:18px 12px}
+.cc canvas{width:100%;aspect-ratio:2/3;border-radius:6px;display:block;box-shadow:inset 0 0 0 1px #456}
+.cc h3{font:800 16px/1.2 Figtree,sans-serif;margin-top:8px}.cc p{font-size:14px;line-height:1.35}.cc.taken canvas{opacity:.35}.cc.me canvas{outline:4px solid var(--g);outline-offset:2px}
+.cc .who{color:var(--g);font-weight:600}
+</style>
+<section class="band"><div class="in"><h2>The cast list</h2><p class="mut" id="castsum" style="margin-top:10px"></p>
+<div id="tools" class="row"><input id="find" placeholder="Find a character or film" aria-label="Find a character or film"><label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="open" style="min-height:22px;width:22px;accent-color:#00e054">Open roles only</label></div>
+<div id="cast"></div></div></section>
+<style>
+#app .in{display:flex;flex-wrap:wrap;gap:20px 48px;align-items:center;justify-content:space-between}#app{background:var(--b);color:#14181c}#app button{background:#14181c;color:#fff}
+footer{color:var(--mut);font-size:14px}
+dialog{background:var(--up);color:#fff;border:0;border-radius:16px;padding:20px;width:min(420px,calc(100vw - 24px));max-height:94vh}dialog::backdrop{background:#000b}
+dialog img,dialog video{width:100%;max-height:60vh;object-fit:contain;border-radius:10px;display:block;margin:12px 0;background:#000}
+progress{width:100%;accent-color:var(--g);height:12px}
+</style>
+<section id="app" class="band"><div class="in"><div><h2>Keep it on your phone</h2><p id="apphow" style="margin-top:12px;font-size:18px"></p></div><button id="install" hidden>Install the app</button></div></section>
+</main>
+<footer class="band"><div class="in"><p>Fan-made and unofficial. Not connected to or endorsed by Letterboxd or Spotify. Characters and posters belong to their films. Posters and some film details come from <a href="https://www.themoviedb.org/" style="color:inherit">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. <a href="/privacy.html" style="color:inherit">Privacy</a></p></div></footer>
+<dialog id="dlg"><h3 id="dt"></h3><progress id="dp" max="1" value="0"></progress><div id="dm"></div><p class="sm mut" id="dn"></p><div class="row" style="margin-top:12px"><button id="dsh" hidden>Share</button><button id="ds" class="alt">Save to device</button><button id="dx" class="alt">Close</button></div></dialog>
+<script src="/jszip.min.js" defer></script>
+<script src="data.js" defer></script><script src="study.js" defer></script><script src="story.js" defer></script><script src="app.js" defer></script>
+</body></html>
