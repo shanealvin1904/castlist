@@ -67,8 +67,7 @@ const wallOf=S=>[...new Map(S.E.map(f=>[fkey(f),f])).values()].slice(0,400);
 function wallGrid(n,top){const g=n>120?5:8,H0=H-top;let best=null;for(let R=1;R<=n&&R<60;R++){const k=Array.from({length:R},(_,i)=>Math.floor((i+1)*n/R)-Math.floor(i*n/R)),w=k.map(q=>(W-g*(q+1))/q),f=(H0-g*R)/w.reduce((a,b)=>a+b*1.5,0),e=Math.abs(Math.log(f));if(!(f>0&&w.every(v=>v>4)))continue;if(!best||e<best.e)best={e,k,w,f}}
   const o=[];let y=top;best?.k.forEach((q,r)=>{const w=best.w[r],h=w*1.5*best.f;for(let i=0;i<q;i++)o.push([g+i*(w+g),y,w,h]);y+=h+g});return o}
 let OWNER='';
-const tail=(c,f=K,al=.8)=>{c.globalAlpha=al;text(c,'Property of '+OWNER,W/2,1752,{s:36,d:0,f,al:'center'});text(c,TAIL,W/2,1804,{s:26,d:0,f,al:'center'});c.globalAlpha=1};
-const TAIL='castlist.pages.dev';
+const tail=(c,f=K,al=.8)=>{c.globalAlpha=al;text(c,'Property of '+OWNER,W/2,1776,{s:36,d:0,f,al:'center'});c.globalAlpha=1};
 const sent=(...a)=>a.filter(Boolean).join(' ');
 
 function story(S,name,ch,ev,claimed){const A=[],add=(id,bg,dur,alt,draw)=>A.push({id,bg,dur,alt,draw});OWNER=name||'you';const who=name||'You',on=S.ach.filter(a=>a.on);
