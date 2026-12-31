@@ -63,11 +63,13 @@ function studyBtn(){const n=S.unknown.filter(u=>!TAGS[norm(u.n)+'|'+u.y]).length
 const ctx=$('cv').getContext('2d');
 const time=()=>held??(performance.now()-t0)/1000;
 function draw(){if(!A.length)return;ctx.setTransform(720/W,0,0,720/W,0,0);const s=A[idx],t=still?s.dur:Math.min(time(),s.dur);LIVE=true;frame(ctx,A,idx,t);LIVE=false;$('cv').setAttribute('aria-label',s.alt);[...$('segs').children].forEach((b,i)=>b.firstChild.firstChild.style.width=(i<idx?100:i>idx?0:t/s.dur*100)+'%')}
+// Two stories with the same cards share one soundtrack.
+const beatOf=A=>A.map(s=>s.id+s.dur+(s.beats||'')).join();
 // Sound is off until asked for, as browsers require. It follows the story wherever you tap.
 let ac=null,src=null,sb=null,sbA=null,s0=0,son=false;
 const at0=()=>A.slice(0,idx).reduce((a,s)=>a+s.dur,0)+Math.min(time(),A[idx]?.dur||0);
-async function sync2(){if(!son||!ac)return;const run=held===null&&vis&&!busy&&!still;if(src&&run&&sbA===A&&Math.abs(ac.currentTime-s0-at0())<.15)return;try{src?.stop()}catch{}src=null;if(!run)return;
-  if(sbA!==A){const a=A,b=await soundtrack(a,ac.sampleRate);if(a!==A)return sync2();sb=b;sbA=a;if(held!==null||busy||!son)return}
+async function sync2(){if(!son||!ac)return;const run=held===null&&vis&&!busy&&!still;if(src&&run&&sbA===beatOf(A)&&Math.abs(ac.currentTime-s0-at0())<.15)return;try{src?.stop()}catch{}src=null;if(!run)return;
+  const sig=beatOf(A);if(sbA!==sig){const b=await soundtrack(A,ac.sampleRate);if(sig!==beatOf(A))return sync2();sb=b;sbA=sig;if(held!==null||busy||!son)return}
   const o=at0();if(o>=sb.duration)return;src=ac.createBufferSource();src.buffer=sb;src.connect(ac.destination);s0=ac.currentTime-o;src.start(0,o)}
 $('snd').hidden=still||!window.AudioContext;$('snd').onclick=async()=>{son=!son;$('snd').textContent=son?'Sound off':'Sound on';if(son){ac??=new AudioContext();await ac.resume();if(held!==null&&idx===A.length-1){idx=0;held=null;t0=performance.now();pl()}}else{try{src?.stop()}catch{}src=null}sync2()};
 function go(i){if(i>=A.length){i=A.length-1;held=A[i].dur;pl()}else{i=Math.max(0,i);idx=i;t0=performance.now();if(held!==null)held=A[i].dur-.05}draw();sync2()}
@@ -89,7 +91,7 @@ const base64=b=>new Promise((y,n)=>{const f=new FileReader();f.onload=()=>y(f.re
 $('dsh').onclick=async()=>{try{if(cap){const path=out1.filename,step=3e6;for(let i=0;i<out1.data.size;i+=step){const data=await base64(out1.data.slice(i,i+step));await cap.Filesystem[i?'appendFile':'writeFile']({path,data,directory:'CACHE'})}const{uri}=await cap.Filesystem.getUri({path,directory:'CACHE'});await cap.Share.share({text:caption(),files:[uri]})}
   else await navigator.share({files:[out1.file],text:caption()});$('dn').textContent='Shared.'}catch(e){if(!/abort|cancel/i.test(e.name+e.message))$('dn').textContent='Sharing did not open. '+(cap?'Please try again.':'Use Save to device instead.')}};
 $('dx').onclick=()=>$('dlg').close();$('dlg').onclose=()=>{stop?.();$('dm').replaceChildren()};
-$('png').onclick=async()=>{dialog('Your card','Loading posters…');await ready();const c=el('canvas',{width:W*2,height:H*2}),g=c.getContext('2d');g.scale(2,2);g.imageSmoothingQuality='high';frame(g,A,idx,A[idx].dur);c.toBlob(b=>result(b,'png',el('img',{alt:A[idx].alt}),'4K story size, 2160 by 3840.'),'image/png')};
+$('png').onclick=async()=>{dialog('Your card','Checking your numbers and loading posters…');await settle();await ready();const c=el('canvas',{width:W*2,height:H*2}),g=c.getContext('2d');g.scale(2,2);g.imageSmoothingQuality='high';frame(g,A,idx,A[idx].dur);c.toBlob(b=>result(b,'png',el('img',{alt:A[idx].alt}),'4K story size, 2160 by 3840.'),'image/png')};
 const caption=()=>`My ${S.recent?'latest films':S.all?'films so far':S.year+' in film'}: ${S.n} films${S.genres[0]?', mostly '+GENRES[S.genres[0][0]].toLowerCase():''}, ${S.ach.filter(a=>a.on).length} achievements, and I was cast as ${match.c.n} from ${match.c.film}. Who are you? ${TAIL.includes('.')?'https://'+TAIL+' ':''}#Letterboxd`;
 $('cap').onclick=async()=>{try{await navigator.clipboard.writeText(caption());$('cap').textContent='Copied';setTimeout(()=>$('cap').textContent='Copy caption',1600)}catch{dialog('Your caption','Select the text to copy it.');$('dm').textContent=caption()}};
 // Builds the video frame by frame at exactly 60 a second, so a slow phone takes longer but never drops frames.
@@ -98,7 +100,7 @@ const FPS=60;
 const HD=[{k:2,name:'4K',codecs:['avc1.640034','avc1.4D4034','avc1.640033'],rate:32e6},{k:4/3,name:'1440p',codecs:['avc1.640033','avc1.640034'],rate:18e6},{k:1,name:'1080p',codecs:['avc1.64002A','avc1.4D402A','avc1.42002A'],rate:12e6}];
 async function encoder(best){if(!window.VideoEncoder||!window.Mp4Muxer)return null;for(const q of HD.slice(best?0:2))for(const codec of q.codecs)for(const bitrate of[q.rate,q.rate/2]){const c={codec,width:W*q.k,height:H*q.k,bitrate,framerate:FPS,avc:{format:'avc'}};try{if((await VideoEncoder.isConfigSupported(c)).supported)return{conf:c,k:q.k,name:q.name}}catch{}}return null}
 // Encodes the soundtrack. Phones and most computers use AAC; the rest get Opus.
-async function audioTrack(A){if(!window.AudioEncoder||!window.AudioContext)return null;for(const[codec,mux]of[['mp4a.40.2','aac'],['opus','opus']]){const c={codec,sampleRate:48000,numberOfChannels:2,bitrate:160000};try{if(!(await AudioEncoder.isConfigSupported(c)).supported)continue;const b=await soundtrack(A,48000),out=[];let bad=null;const e=new AudioEncoder({output:(k,m)=>out.push([k,m]),error:x=>bad=x});e.configure(c);
+async function audioTrack(A){if(!window.AudioEncoder||!window.AudioContext)return null;for(const[codec,mux,bitrate]of[['mp4a.40.2','aac',256000],['mp4a.40.2','aac',160000],['opus','opus',192000]]){const c={codec,sampleRate:48000,numberOfChannels:2,bitrate};try{if(!(await AudioEncoder.isConfigSupported(c)).supported)continue;const b=await soundtrack(A,48000),out=[];let bad=null;const e=new AudioEncoder({output:(k,m)=>out.push([k,m]),error:x=>bad=x});e.configure(c);
       const L=b.getChannelData(0),R=b.getChannelData(1),N=4800;for(let i=0;i<b.length;i+=N){const n=Math.min(N,b.length-i),d=new Float32Array(n*2);d.set(L.subarray(i,i+n));d.set(R.subarray(i,i+n),n);const a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/48000*1e6),data:d});e.encode(a);a.close()}
       await e.flush();e.close();if(bad||!out.length)continue;return{mux,out}}catch{}}return null}
 async function encode(conf,set,tot,c,x){const snd=await audioTrack(set),target=new Mp4Muxer.ArrayBufferTarget(),mux=new Mp4Muxer.Muxer({target,...(snd?{audio:{codec:snd.mux,sampleRate:48000,numberOfChannels:2}}:{}),video:{codec:'avc',width:conf.width,height:conf.height,frameRate:FPS},fastStart:'in-memory'});let bad=null,off=false;
@@ -109,7 +111,7 @@ async function encode(conf,set,tot,c,x){const snd=await audioTrack(set),target=n
     await enc.flush();if(bad)throw bad;for(const[k,m]of snd?.out||[])mux.addAudioChunk(k,m);mux.finalize();return new Blob([target.buffer],{type:'video/mp4'})}finally{if(enc.state!=='closed')enc.close();stop=null}}
 $('vid').onclick=async()=>{const type=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.4D0028','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
   const exact=await encoder($('q').value==='4k');if(!type&&!exact){dialog('Video is not available here','This browser cannot make videos. Save the cards as images instead, or open this page in Chrome or Safari.');return}
-  const set=[...A],tot=set.reduce((a,s)=>a+s.dur,0);dialog('Making your video',exact?'Drawing every frame. Keep this page open.':`Takes about ${Math.round(tot)} seconds. Keep this page open and in view.`);$('dp').hidden=false;$('dp').value=0;await ready();if(!$('dlg').open)return;busy=true;sync2();
+  dialog('Making your video','Checking your numbers first, so the video matches the preview…');await settle();if(!$('dlg').open)return;const set=[...A],tot=set.reduce((a,s)=>a+s.dur,0);dialog('Making your video',exact?'Drawing every frame. Keep this page open.':`Takes about ${Math.round(tot)} seconds. Keep this page open and in view.`);$('dp').hidden=false;$('dp').value=0;await ready();if(!$('dlg').open)return;busy=true;sync2();
   const z=exact?.k||1,c=el('canvas',{width:W*z,height:H*z}),x=c.getContext('2d',{alpha:false});x.scale(z,z);x.imageSmoothingQuality='high';Object.assign(c.style,{width:'100%',maxHeight:'50vh',objectFit:'contain',margin:'12px 0'});frame(x,set,0,0);$('dm').append(c);
   if(exact){try{const b=await encode(exact.conf,set,tot,c,x);busy=false;t0=performance.now();if(b){result(b,'mp4',el('video',{controls:true,playsInline:true,loop:true}),`${exact.name}, 60 frames a second, ${Math.round(b.size/1e6)} MB.`+($('q').value==='4k'&&exact.k<2?' This device cannot make 4K, so this is the sharpest it can do.':exact.k===2?' Instagram and WhatsApp shrink videos after you post, so keep this file as your best copy.':''));$('dt').textContent='Your video is ready'}return}catch{if(!type){busy=false;dialog('That did not work','The video stopped part way. Please try again.');return}c.width=W;c.height=H;$('dp').value=0;$('dn').textContent=`Takes about ${Math.round(tot)} seconds. Keep this page open and in view.`}}
   const strm=c.captureStream(FPS);let ra=null;try{const b=await soundtrack(set,48000);ra=new AudioContext({sampleRate:48000});await ra.resume();const n=ra.createBufferSource(),q=ra.createMediaStreamDestination();n.buffer=b;n.connect(q);strm.addTrack(q.stream.getAudioTracks()[0]);n.start()}catch{}
@@ -139,7 +141,11 @@ $('recast').onclick=()=>{const k=key();if(L.sample){(passed[k]??=[]).push(match.
 
 // films the built-in guide does not know
 let studying=0;
-async function study(keep){const me=++studying,b=$('study'),log=L,list=S.unknown.filter(u=>!TAGS[norm(u.n)+'|'+u.y]).sort((a,b)=>b.r-a.r).slice(0,640);if(!list.length||L.sample)return;b.disabled=true;let done=0;
+let studied=Promise.resolve();
+const study=keep=>studied=lookup(keep).catch(()=>{});
+// A card or a video waits for this, then uses the very cards the preview is showing.
+async function settle(){for(let n=0;n<4;n++){const p=studied;await p;if(p===studied)break}if(!L.sample&&conf.films&&S.unknown.some(u=>!TAGS[norm(u.n)+'|'+u.y]))await study(true)}
+async function lookup(keep){const me=++studying,b=$('study'),log=L,list=S.unknown.filter(u=>!TAGS[norm(u.n)+'|'+u.y]).sort((a,b)=>b.r-a.r).slice(0,640);if(!list.length||L.sample)return;b.disabled=true;let done=0;
   const one=async l=>{const r=await api('films',{films:l.map(f=>({n:f.n,y:f.y}))});for(const k in r.films){TAGS[k]=r.films[k].slice(0,2);POSTERS[k]=r.films[k][2]}done+=l.length;if(me===studying)b.textContent=`Studying ${Math.min(done,list.length)} of ${list.length} films…`};
   const jobs=[];for(let i=0;i<list.length;i+=10)jobs.push(list.slice(i,i+10));let bad=0;await Promise.all([0,1,2].map(async()=>{while(jobs.length&&bad<3&&me===studying&&log===L)try{await one(jobs.shift())}catch{bad++}}));
   b.disabled=false;if(me!==studying||log!==L)return;store.set('posters3',POSTERS);if(done)learned(keep===true);else{say('The film lookup is not answering right now. Your result still uses the films it knows.');studyBtn()}}
@@ -167,11 +173,11 @@ $('have').onclick=$('cpick').onclick=pickFile;$('cx').onclick=()=>$('cd').close(
 const kind=/iphone|ipad/i.test(navigator.userAgent)||(/mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1)?'ios':/android/i.test(navigator.userAgent)?'android':'desktop',gc=$('gcv').getContext('2d');let gi=0,gfrom=0,gt=0,gl=0,gh=false;
 $('gs').replaceChildren(...guideText(kind).map((s,i)=>el('li',{},el('button',{type:'button',onclick:()=>{gi=i;gt=0;gdraw()}},el('b',{textContent:i+1}),el('span',{textContent:s})))));
 function gdraw(){guide(gc,gi,still?GUIDE_STEP-.4:gt,kind==='desktop');[...$('gs').querySelectorAll('button')].forEach((b,i)=>{b.classList.toggle('on',i===gi);i===gi?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')})}
-function gloop(n){if(!$('cd').open)return;requestAnimationFrame(gloop);const d=Math.min(.1,(n-gl)/1000);gl=n;if(gh||still)return;gt+=d;if(gt>GUIDE_STEP){gt=0;gi=gi===4?gfrom:gi+1}gdraw()}
-function openGuide(at=0){gi=gfrom=at;gt=0;gh=false;$('gp').textContent='Pause';$('gp').hidden=still;$('copen').classList.toggle('dim',at>0);$('cpick').classList.toggle('dim',!at);if(!$('cd').open)$('cd').showModal();gl=performance.now();gdraw();requestAnimationFrame(gloop)}
+function gloop(n){if(!$('cd').open)return;requestAnimationFrame(gloop);const d=Math.min(.1,(n-gl)/1000);gl=n;if(gh||still)return;gt+=d;if(gt>GUIDE_STEP){gt=0;gi=gi===5?gfrom:gi+1}gdraw()}
+function openGuide(at=0){gi=gfrom=at;gt=0;gh=false;$('gp').textContent='Pause';$('gp').hidden=still;$('ctip').hidden=kind==='desktop';$('copen').classList.toggle('dim',at>0);$('cpick').classList.toggle('dim',!at);if(!$('cd').open)$('cd').showModal();gl=performance.now();gdraw();requestAnimationFrame(gloop)}
 $('gp').onclick=()=>{gh=!gh;$('gp').textContent=gh?'Play':'Pause'};
 // Once Letterboxd is open, the guide waits on "choose my file" for when they come back.
-$('copen').onclick=()=>setTimeout(()=>{gi=gfrom=3;gt=0;$('cdt').textContent='Finish connecting';$('copen').classList.add('dim');$('cpick').classList.remove('dim')},400);
+$('copen').onclick=()=>setTimeout(()=>{gi=gfrom=4;gt=0;$('cdt').textContent='Finish connecting';$('copen').classList.add('dim');$('cpick').classList.remove('dim')},400);
 $('exp').onclick=e=>{if(conf.user){e.preventDefault();pull()}else if(!conf.oauth){e.preventDefault();$('cdt').textContent='How to connect';openGuide()}};
 $('disc').onclick=async()=>{try{await api('logout',{})}catch{}conf.user=null;$('forget').click()};
 async function pull(){say('Reading your whole diary…');const log=[];let c='',u='';try{do{const r=await api('diary'+(c?'?cursor='+encodeURIComponent(c):''));log.push(...r.log);u=r.user;c=r.next;say(`Reading your diary: ${log.length} films…`)}while(c&&log.length<20000);
