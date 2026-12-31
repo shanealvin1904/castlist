@@ -95,7 +95,7 @@ function story(S,name,ch,ev,claimed){const A=[],add=(id,bg,dur,alt,draw)=>A.push
       if(t>.5+i*.08){c.textAlign='center';fnt(c,Math.max(30,r*.6),1);c.fillStyle=v===m?K:WH;c.fillText(v,x,yy-20+Math.max(30,r*.6)*.36);fnt(c,34);c.fillStyle=K;c.fillText(k+'s',x,yy+Math.min(cw,rh-60)/2+18)}});tail(c)});
   if(S.known.length>3)add('genres',WH,4,'Top genres: '+S.genres.slice(0,5).map(g=>GENRES[g[0]]+' '+g[1]).join(', '),(c,t)=>{const g=S.genres.slice(0,5),m=g[0][1];text(c,'You kept coming back to',80,210,{s:64,f:K,t});
     const hs=g.map(x=>.5+x[1]/m),sum=hs.reduce((a,b)=>a+b,0);let y=330;g.forEach(([k,v],i)=>{const h=1330*hs[i]/sum,kx=out(t,.2+i*.14,.8);c.fillStyle=[O,G,B,K,SL][i];c.fillRect(-W*(1-kx),y,W,h-8);
-      const f=i>2?WH:K,z=Math.min(h*.6,170);c.save();c.translate(-W*(1-kx),0);text(c,GENRES[k],80,y+(h-z*1.12)/2-4,{s:z,f,w:750});c.textAlign='right';fnt(c,Math.min(h*.5,90),1);c.fillStyle=f;c.fillText(v,1010,y+h/2+Math.min(h*.5,90)*.34);c.restore();y+=h});
+      const f=i>2?WH:K,z=Math.min(h*.6,170);c.save();c.translate(-W*(1-kx),0);const vz=Math.min(h*.5,90),my=y+(h-8)/2;fnt(c,vz,1);const vw=c.measureText(v).width;text(c,GENRES[k],80,my,{s:z,f,w:W-160-vw-50,mid:1});text(c,String(v),W-80,my,{s:vz,f,al:'right',mid:1,w:400});c.restore();y+=h});
     text(c,`From the ${S.known.length} of ${S.U.length} films it could place`,W/2,1700,{s:32,d:0,f:K,al:'center'});tail(c)});
   const NUM=['','one','two','three','four'],T4=S.top.length;
   if(T4>1){
