@@ -4,7 +4,7 @@
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
   for(let l=2;l<=n;l<<=1){const a=-2*Math.PI/l,h=l>>1;for(let k=0;k<h;k++){const wr=Math.cos(a*k),wi=Math.sin(a*k);for(let i=k;i<n;i+=l){const j=i+h,x=re[j]*wr-im[j]*wi,y=re[j]*wi+im[j]*wr;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}}}}
 // Where the story peaks, in seconds, and how long it runs.
-function storyPeak(A){const at={};let T=0;for(const s of A){at[s.id]??=T;T+=s.dur}return{T,peak:at.no1!==undefined?at.no1+1.5:at.role!==undefined?at.role:T*.45}}
+function storyPeak(A){const at={};let T=0;for(const s of A){at[s.id]??=T;T+=s.dur}return{T,peak:at.no1!==undefined?at.no1+1.8:at.role!==undefined?at.role:T*.45}}
 // Returns pieces of the song as [from,to] in seconds, in playing order.
 function songPlan(ch,sr,T,peak){
   const q=Math.max(1,Math.floor(sr/11025)),r=sr/q,N=Math.floor(ch[0].length/q),m=new Float32Array(N);for(let i=0;i<N;i++){let v=0;for(let j=0;j<q;j++)v+=ch[0][i*q+j]+ch[1][i*q+j];m[i]=v/q/2}
