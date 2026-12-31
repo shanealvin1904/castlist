@@ -16,7 +16,7 @@ function cast(){const k=key(),o=others();let ps=passed[k]||[];const held0=!L.sam
 const nm=()=>$('name').value.trim();
 function build(jump){if(!S||!S.n)return;const cur=A[idx]?.id;A=story(S,nm(),match.c,evidence(S,match));idx=Math.max(0,A.findIndex(a=>a.id===(jump||cur)));
   $('segs').replaceChildren(...A.map((s,i)=>{const b=el('button',{type:'button',onclick:()=>go(i)},el('i',{},el('b')));b.setAttribute('aria-label',`Card ${i+1}: ${s.alt}`);return b}));if(jump)go(idx);else draw()}
-function refresh(jump){S=stats(L,year);if(!S.n){say(`No films with a ${year} date in this export. Try another year.`);return}cast();build(jump);role();badges();castList();studyBtn();posters()}
+function refresh(jump){S=stats(L,year);if(!S.n){say(`No films with a ${year} date in this export. Try another year.`);return}cast();build(jump);role();badges();castList();studyBtn();nudge();posters()}
 function role(){const c=match.c,x=$('rolecv').getContext('2d');x.setTransform(.6,0,0,.6,0,0);art(x,c,0,0,1000,1000,9);
   $('rolefor').textContent=(nm()||'You')+(L.sample?', in the sample diary, plays':', your part is');$('rolename').textContent=c.n;$('rolefilm').textContent=`${c.film}, ${c.y}`;$('rolewhy').textContent=c.why;$('roleev').replaceChildren(...evidence(S,match).map(e=>el('li',{textContent:e})));
   const mine=!L.sample&&claims[c.id]?.mine&&claims[c.id].period===year;$('give').hidden=L.sample||!Object.values(claims).some(c=>c.mine);$('claim').hidden=L.sample||!db||mine;$('recast').hidden=!!mine;
@@ -83,7 +83,7 @@ function years(){if(L.recent){$('year').replaceChildren(new Option('Latest films
 async function load(files){try{say('Reading your films…');const T={};const put=(path,txt)=>{if(/(^|\/)(deleted|orphaned)\//i.test(path))return;const b=path.split('/').pop().toLowerCase();if(b==='films.csv'){if(/likes\//i.test(path))T.likes=txt}else for(const k of['diary','ratings','watched','profile'])if(new RegExp('^'+k+'( ?\\(\\d+\\)|-\\d+)?\\.csv$').test(b))T[k]=txt};
     for(const f of files){if(/\.zip$/i.test(f.name)){if(!window.JSZip)throw Error('The unzip tool did not load. Unzip the file yourself and choose diary.csv, ratings.csv and watched.csv.');const z=await JSZip.loadAsync(f);for(const e of Object.values(z.files))if(!e.dir&&/\.csv$/i.test(e.name))put(e.name,await e.async('string'))}else put(f.webkitRelativePath||f.name,await f.text())}
     const n=buildLog(T);if(!n.log.length)throw Error('No films found. Choose the Letterboxd .zip, or its diary.csv, ratings.csv or watched.csv.');
-    n.sig=hash(n.log.slice(0,5).map(e=>e.n+e.d).join()).toString(36);if(n.user)delete n.sig;L=n;store.set('log',L);years();$('name').value=(L.user||'').slice(0,24);store.set('name',$('name').value);held=still?9:null;refresh('cover');pl();if(innerWidth<=640)$('stage').scrollIntoView({block:'start'});
+    n.sig=hash(n.log.slice(0,5).map(e=>e.n+e.d).join()).toString(36);if(n.user)delete n.sig;$('pick').classList.remove('go');if(!n.user&&L.recent)n.user=L.user;L=n;store.set('log',L);if(L.user)$('user').value=L.user;years();$('name').value=(L.user||'').slice(0,24);store.set('name',$('name').value);held=still?9:null;refresh('cover');pl();if(innerWidth<=640)$('stage').scrollIntoView({block:'start'});
     say(`Read ${L.log.length} entries.`+(L.diary?'':' There was no diary, so years use the date you logged each film.'))}
   catch(e){say(/zip/i.test(e.message)&&!/unzip|Letterboxd/.test(e.message)?'That .zip could not be opened. Try downloading it again.':e.message)}}
 $('file').onchange=e=>{load([...e.target.files]);e.target.value=''};
@@ -105,9 +105,17 @@ async function api(p,body,method){const r=await fetch('/api/'+p,method||body?{me
 // reading a diary by username
 function useLog(n){L=n;store.set('log',L);years();$('name').value=(L.user||'').slice(0,24);store.set('name',$('name').value);held=still?9:null;refresh('cover');pl();if(innerWidth<=640)$('stage').scrollIntoView({block:'start'})}
 const WHY={'not-found':'No Letterboxd member has that username. Check the spelling.',username:'That does not look like a Letterboxd username.',blocked:'Letterboxd did not let us read that diary just now. Try again in a minute, or use your history file.',letterboxd:'Letterboxd is not answering right now. Try again in a minute.'};
-$('userform').onsubmit=async e=>{e.preventDefault();const u=$('user').value.trim().replace(/^@/,'').replace(/^(https?:\/\/)?(www\.)?letterboxd\.com\//i,'').split('/')[0];if(!u){$('user').focus();return}$('usergo').disabled=true;say('Reading your diary…');
-  try{const r=await api('diary?u='+encodeURIComponent(u));if(!r.log.length)say('That diary has no public films in it yet.');else{useLog({log:r.log,diary:true,user:u.toLowerCase(),recent:true});say(`This is a quick look at your latest ${r.log.length} films. For your whole year, add your history file.`)}}
+// A username adds that member's newest films to a history already on this device, so the file is only ever needed once.
+const ekey=e=>norm(e.n)+'|'+e.y+'|'+(e.d||'');
+function addNew(r,u){const old=!L.sample&&(L.user||'').toLowerCase()===u?L:null;if(!old)return{n:{log:r.log,diary:true,user:u,recent:true},added:r.log.length};
+  const have=new Set(old.log.map(ekey)),fresh=r.log.filter(e=>!have.has(ekey(e))),ids=new Set(fresh.map(e=>norm(e.n)+'|'+e.y));return{n:{...old,diary:true,log:[...fresh,...old.log.filter(e=>e.d||!ids.has(norm(e.n)+'|'+e.y))]},added:fresh.length}}
+function nudge(){const f=$('full'),hot=!!L.recent;f.classList.toggle('hot',hot);if(hot){$('fullh').textContent=`This is only your latest ${L.log.length} films`;$('fullp').textContent='Letterboxd shares no more than that from a username. Download your films from Letterboxd, choose the file here, and you get your whole year. You only do it once.';$('segs').before(f)}
+  else{$('fullh').textContent=L.sample?'Get your whole year':'Your full history is here';$('fullp').textContent=L.sample?'Letterboxd only shares about 10 films from a username. Your own download has every film, and you only need it once.':'Type your username any time to add your newest films. Download again only if you edited older ones.';$('outb').append(f)}}
+$('exp').onclick=()=>{$('pick').classList.add('go');$('fullp').textContent='Sign in on Letterboxd if it asks. When the .zip has downloaded, come back and choose it.'};
+$('userform').onsubmit=async e=>{e.preventDefault();const u=$('user').value.trim().replace(/^@/,'').replace(/^(https?:\/\/)?(www\.)?letterboxd\.com\//i,'').split('/')[0].toLowerCase();if(!u){$('user').focus();return}$('usergo').disabled=true;say('Reading your diary…');
+  try{const r=await api('diary?u='+encodeURIComponent(u));if(!r.log.length)say('That diary has no public films in it yet.');else{const{n,added}=addNew(r,u);useLog(n);say(n.recent?`Read your latest ${n.log.length} films.`:added?`Added ${added} new film${added>1?'s':''}. You now have ${n.log.length} in all.`:`You are up to date with ${n.log.length} films.`)}}
   catch(e){say(WHY[e.code]||'Something went wrong. Check your connection and try again.')}$('usergo').disabled=false};
+
 // shared cast list
 const setClaims=r=>{take=r.take;claims={};for(const x of r.roles)if(!claims[x.id]?.mine)claims[x.id]=x};
 async function sync(){try{setClaims(await api('cast'))}catch{return}if(!match)return;const was=match.c.id;if(!L.sample){const mine=Object.keys(claims).find(i=>claims[i].mine&&claims[i].period===year);if(mine?mine!==was:others().has(was)){if(!mine)delete assign[key()];cast();build();if(!mine)say('Your last match was taken by someone, so you have a new one.')}}role();castList()}
@@ -116,7 +124,7 @@ $('claim').onclick=async()=>{const b=$('claim'),id=match.c.id;b.disabled=true;$(
   catch(e){$('claimnote').textContent=e.code==='limit'?'You already hold 12 roles. Give them up to take another.':'The cast list is not answering. Please try again.'}b.disabled=false};
 $('give').onclick=async()=>{try{setClaims(await api('cast',null,'DELETE'));role();castList();$('claimnote').textContent='Your roles are open again and your name is off the list.'}catch{$('claimnote').textContent='The cast list is not answering. Please try again.'}};
 
-const boot=()=>{$('name').value=L.sample?'Sample':store.get('name','');years();refresh('cover');if(L.sample)say('Playing a made-up diary until you add yours.')};
+const boot=()=>{$('name').value=L.sample?'Sample':store.get('name','');years();refresh('cover');if(!L.sample&&L.user)$('user').value=L.user;if(L.sample)say('Playing a made-up diary until you add yours.')};
 boot();
 document.fonts?.load('80px "Dela Gothic One"','Aa1').then(()=>document.fonts.load('800 40px Figtree','Aa1')).then(()=>{draw()}).catch(()=>{});
 (async()=>{try{conf=await api('config')}catch{}studyBtn();posters();if(conf.films){const o=new IntersectionObserver(e=>{if(e[0].isIntersecting){o.disconnect();castPosters()}},{rootMargin:'600px'});o.observe($('cast'))}await sync()})();
