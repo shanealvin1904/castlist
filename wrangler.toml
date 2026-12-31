@@ -5,4 +5,4 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "castlist"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "484c8e6b-db95-4cf6-bacc-8ccf5414ce51"

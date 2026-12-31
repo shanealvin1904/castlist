@@ -2,19 +2,11 @@
 
 Your year in film, wrapped: an animated story, achievements, and a movie character nobody else has. Website, installable app and Android app from one codebase. Fan-made; not connected to Letterboxd or Spotify.
 
-## Go live (all free)
+## How it is hosted (all free)
 
-1. Push this folder to a GitHub repo.
-2. In the repo, open Settings > Secrets and variables > Actions and add:
+Cloudflare Pages is connected to this repo: every push to `main` publishes the site. The database is Cloudflare D1, named `castlist` in `wrangler.toml`, and it creates its own tables on first use. Posters come through JEBAVERSE's film lookup; adding a `TMDB_TOKEN` secret to the Pages project makes Castlist independent of it.
 
-| Secret | Where it comes from |
-| --- | --- |
-| `CLOUDFLARE_API_TOKEN` | Cloudflare > My Profile > API Tokens, with Cloudflare Pages: Edit and D1: Edit |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare > Workers & Pages, right-hand side |
-| `TMDB_TOKEN` | themoviedb.org > Settings > API > API Read Access Token. Optional: without it, posters come through JEBAVERSE's own film lookup |
-
-3. If `castlist` is taken on pages.dev, add a repository **variable** `PROJECT` with another name.
-4. Actions > Publish website > Run workflow. Then Actions > Build Android app > Run workflow; `Castlist.apk` appears under Releases.
+The Android app is built by GitHub Actions and saved under Releases.
 
 ## Good to know
 
