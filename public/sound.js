@@ -1,0 +1,16 @@
+// An original soundtrack, worked out sample by sample so it is ready in a moment: a light beat, a drum roll
+// before each reveal, and a hit when it lands. Everything is timed from the story's own cards.
+async function soundtrack(A,sr=48000){const tot=A.reduce((a,s)=>a+s.dur,0),N=Math.ceil((tot+.2)*sr),L=new Float32Array(N),R=new Float32Array(N),nz=new Float32Array(sr);let r=7;for(let i=0;i<sr;i++){r=(r*16807)%2147483647;nz[i]=r/1073741824-1}
+  const wave={sine:p=>Math.sin(6.28318*p),triangle:p=>1-4*Math.abs((p%1)-.5),square:p=>(p%1)<.5?.6:-.6,saw:p=>(p%1)*2-1};
+  const tone=(t,len,v,f,type='triangle',to=f,pan=0)=>{const a=t*sr|0,n=Math.min(len*sr|0,N-a),w=wave[type],k=Math.exp(-6/(len*sr)),fk=Math.pow(to/f,1/(len*.6*sr)),l=1-Math.max(0,pan),q=1+Math.min(0,pan);let e=v,p=0,g=f;for(let i=0;i<n;i++){p+=g/sr;if(i<len*.6*sr)g*=fk;const y=w(p)*e*Math.min(1,i/240);L[a+i]+=y*l;R[a+i]+=y*q;e*=k}};
+  // Noise through a one-pole pair: hp removes lows, lp removes highs.
+  const noise=(t,len,v,hp,lp,pan=0)=>{const a=t*sr|0,n=Math.min(len*sr|0,N-a),k=Math.exp(-6/(len*sr)),h=1-Math.exp(-6.28318*hp/sr),l=1-Math.exp(-6.28318*lp/sr),o=(t*7919|0)%sr,gl=1-Math.max(0,pan),gr=1+Math.min(0,pan);let e=v,y1=0,y2=0;for(let i=0;i<n;i++){const x=nz[(o+i)%sr];y1+=h*(x-y1);y2+=l*(x-y1-y2);const y=y2*e;L[a+i]+=y*gl;R[a+i]+=y*gr;e*=k}};
+  const kick=(t,v=.8)=>tone(t,.3,v,150,'sine',44),snare=(t,v=.35)=>{noise(t,.17,v*1.5,1200,9000);tone(t,.1,v*.5,190)},hat=(t,v)=>noise(t,.05,v,7000,18000,.3),crash=(t,v)=>{noise(t,1.9,v,3500,16000);noise(t,.5,v,300,1500)};
+  const roll=(a,b)=>{let t=a,i=0;while(t<b-.02){const p=(t-a)/(b-a);noise(t,.075,.12+.75*p*p,900,4200,i++%2?.25:-.25);tone(t,.06,.05+.2*p,205);t+=.085-.045*p}};
+  const beat=60/112,CH=[[57,60,64,69],[53,57,60,65],[48,55,60,64],[55,59,62,67]],hz=m=>440*2**((m-69)/12),cue=[];let st=0;
+  const chord=(t,b,l)=>[0,4,7,12].forEach((n,i)=>tone(t+i*.03,l,.09,hz(b+n),'saw',undefined,i%2?.4:-.4));
+  A.forEach((s,n)=>{const e=st+s.dur;if(s.id==='roll'){kick(st);roll(st+1.2,e);cue.push([st,e])}else if(s.id==='tease'){roll(st,e);cue.push([st,e])}else if(s.id==='no1'){roll(st,st+1.45);cue.push([st,st+1.5]);kick(st+1.5,1);crash(st+1.5,.5);chord(st+1.5,60,1.9)}else if(/^no\d/.test(s.id)){kick(st+.45,1);crash(st+.45,.25)}else if(s.id==='role'){crash(st+.05,.45);kick(st+.05,1);chord(st+.05,60,2)}else noise(st,.35,.16,500+n*40,3000);
+    if(s.id==='badges')for(let i=0;i<6;i++)tone(st+.62+i*.28,.4,.13,hz(72+[0,2,4,7,9,12][i]));if(s.id==='pal')for(const[d,m]of[[.9,76],[2.7,81],[3.5,76]])tone(st+d,.18,.16,hz(m),'sine');if(s.id==='buddy'){snare(st+.8,.5);tone(st+.8,.5,.14,hz(76));tone(st+.9,.5,.14,hz(81))}st=e});
+  const hush=t=>cue.some(([a,b])=>t>=a-.02&&t<b-.02);for(let t=0,i=0;t<tot-.3;t+=beat/2,i++){if(i%64===0)await 0;if(hush(t))continue;const bar=(i>>3)%4,c=CH[bar],b=i%8;if(b===0||b===4||b===5&&bar===3)kick(t,.62);if(b===2||b===6)snare(t,.22);hat(t,b%2?.09:.16);if(b%2===0||b===3)tone(t,.3,.24,hz(c[0]-24+(b===6?7:0)));tone(t,.22,.045,hz(c[[0,2,1,3,2,3,1,2][b]]+12),'square',undefined,b%2?.5:-.5)}
+  const out=1.4*sr;for(let i=0;i<N;i++){const g=Math.min(1,Math.max(0,(tot*sr-i)/out));L[i]=Math.tanh(L[i]*1.05)*.82*g;R[i]=Math.tanh(R[i]*1.05)*.82*g}
+  const b=new AudioBuffer({length:N,numberOfChannels:2,sampleRate:sr});b.copyToChannel(L,0);b.copyToChannel(R,1);return b}

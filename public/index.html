@@ -37,9 +37,9 @@ h1{font-size:clamp(34px,5.4vw,64px)}
 #segs i{display:block;height:4px;border-radius:2px;background:#46535f;overflow:hidden}
 #segs b{display:block;height:100%;width:0;background:#fff}
 #cv{width:100%;max-width:var(--pw);aspect-ratio:9/16;border-radius:18px;display:block;background:#2c3440;cursor:pointer}
-#ctl{width:100%;max-width:var(--pw);display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#ctl #snd{grid-column:1/-1}#ctl{width:100%;max-width:var(--pw);display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 #share{width:100%;max-width:var(--pw);display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#share #vid{grid-column:1/-1}
+#share #vid,#share #q{grid-column:1/-1}
 @media(max-width:640px){#top .in{grid-template-columns:minmax(0,1fr)}#stage{--pw:400px}}
 </style>
 <main>
@@ -66,10 +66,11 @@ h1{font-size:clamp(34px,5.4vw,64px)}
 <div id="stage">
 <div id="segs"></div>
 <canvas id="cv" width="720" height="1280" role="img" tabindex="0"></canvas>
-<div id="ctl"><button class="alt" id="prev">Back</button><button class="alt" id="play">Pause</button><button class="alt" id="next">Next</button></div>
-<div id="share"><button id="vid">Make my video</button><button class="alt" id="png">Save this card</button><button class="alt" id="cap">Copy caption</button></div>
+<div id="ctl"><button class="alt" id="prev">Back</button><button class="alt" id="play">Pause</button><button class="alt" id="next">Next</button><button class="alt" id="snd">Sound on</button></div>
+<div id="share"><button id="vid">Make my video</button><select id="q" aria-label="Video quality"><option value="4k">4K, 60 FPS</option><option value="hd">1080p, 60 FPS (smaller file)</option></select><button class="alt" id="png">Save this card</button><button class="alt" id="cap">Copy caption</button></div>
 </div>
 </div></section>
+<section class="band" style="background:var(--b);color:#14181c;padding-block:clamp(24px,3.5vw,48px)"><div class="in"><h2>Compare with a friend</h2><form id="frform" class="row" style="margin-top:14px"><input id="fr" placeholder="Their Letterboxd username" aria-label="Your friend's Letterboxd username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="60" style="flex:0 1 300px;background:#14181c"><button id="frgo" style="background:#14181c;color:#fff">See our match</button></form><p id="frnote" role="status" style="margin-top:10px">Uses the latest films in their public diary.</p></div></section>
 <style>
 #role{background:var(--o);color:#14181c}
 #role .in{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
@@ -118,5 +119,5 @@ progress{width:100%;accent-color:var(--g);height:12px}
 <div class="row" id="cdb"><a class="btn" id="copen" href="https://letterboxd.com/data/export/" target="_blank" rel="noopener">Open Letterboxd</a><button id="cpick" class="dim">Choose my file</button><button class="alt" id="gp">Pause</button><button class="alt" id="cx">Close</button></div></dialog>
 <dialog id="dlg"><h3 id="dt"></h3><progress id="dp" max="1" value="0"></progress><div id="dm"></div><p class="sm mut" id="dn"></p><div class="row" style="margin-top:12px"><button id="dsh" hidden>Share</button><button id="ds" class="alt">Save to device</button><button id="dx" class="alt">Close</button></div></dialog>
 <script src="/jszip.min.js" defer></script>
-<script src="data.js" defer></script><script src="study.js" defer></script><script src="story.js" defer></script><script src="guide.js" defer></script><script src="app.js" defer></script>
+<script src="/mp4-muxer.min.js" defer></script><script src="data.js" defer></script><script src="study.js" defer></script><script src="story.js" defer></script><script src="sound.js" defer></script><script src="guide.js" defer></script><script src="app.js" defer></script>
 </body></html>

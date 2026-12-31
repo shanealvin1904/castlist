@@ -15,8 +15,14 @@ function cast(){const k=key(),o=others();let ps=passed[k]||[];const held0=!L.sam
   match=m;if(!L.sample){assign[k]=m.c.id;store.set('assign',assign);store.set('passed',passed)}}
 const nm=()=>$('name').value.trim();
 function build(jump){if(!S||!S.n)return;const cur=A[idx]?.id;A=story(S,nm(),match.c,evidence(S,match));idx=Math.max(0,A.findIndex(a=>a.id===(jump||cur)));
-  $('segs').replaceChildren(...A.map((s,i)=>{const b=el('button',{type:'button',onclick:()=>go(i)},el('i',{},el('b')));b.setAttribute('aria-label',`Card ${i+1}: ${s.alt}`);return b}));if(jump)go(idx);else draw()}
-function refresh(jump){S=stats(L,year);if(!S.n){say(`No films with a ${year} date in this export. Try another year.`);return}cast();build(jump);role();badges();castList();studyBtn();nudge();posters()}
+  $('segs').replaceChildren(...A.map((s,i)=>{const b=el('button',{type:'button',onclick:()=>go(i)},el('i',{},el('b')));b.setAttribute('aria-label',`Card ${i+1}: ${s.alt}`);return b}));if(jump)go(idx);else{draw();sync2()}}
+// A real friend, by username: their latest public films against yours.
+let pal2=store.get('friend');
+function friendly(){S.friend=null;if(!pal2||L.sample||!S.n)return;const F=stats({log:pal2.log},'recent');if(F.n&&F.known.length)S.friend={name:pal2.name,...matchPct(S,F)}}
+$('frform').onsubmit=async e=>{e.preventDefault();const u=$('fr').value.trim().replace(/^@/,'').replace(/^(https?:\/\/)?(www\.)?letterboxd\.com\//i,'').split('/')[0].toLowerCase(),n=$('frnote');if(!u){pal2=null;store.del('friend');refresh('buddy');n.textContent='Friend removed.';return}
+  if(L.sample){n.textContent='Add your own films first, then compare.';return}$('frgo').disabled=true;n.textContent='Reading their latest films…';try{const r=await api('diary?u='+encodeURIComponent(u));if(!r.log.length)n.textContent='They have no public films in their diary yet.';else{const F=stats({log:r.log},'recent'),q=F.unknown.filter(x=>!TAGS[norm(x.n)+'|'+x.y]).slice(0,48);for(let i=0;i<q.length;i+=16){const a=await api('films',{films:q.slice(i,i+16).map(f=>({n:f.n,y:f.y}))});for(const k in a.films){TAGS[k]=a.films[k].slice(0,2);POSTERS[k]=a.films[k][2]}}store.set('tags',TAGS);
+      pal2={name:u.slice(0,24),log:r.log};store.set('friend',pal2);refresh('match');n.textContent=S.friend?`You and ${pal2.name} are a ${S.friend.pct}% match, going by their latest ${S.friend.n} films. It is now a card in your story.`:'Could not place enough of their films to compare.'}}catch(x){n.textContent=WHY[x.code]||'Something went wrong. Please try again.'}$('frgo').disabled=false};
+function refresh(jump){S=stats(L,year);friendly();if(!S.n){say(`No films with a ${year} date in this export. Try another year.`);return}cast();build(jump);role();badges();castList();studyBtn();nudge();posters()}
 function role(){const c=match.c,x=$('rolecv').getContext('2d');x.setTransform(.6,0,0,.6,0,0);art(x,c,0,0,1000,1000,9);
   $('rolefor').textContent=(nm()||'You')+(L.sample?', in the sample diary, plays':', your part is');$('rolename').textContent=c.n;$('rolefilm').textContent=`${c.film}, ${c.y}`;$('rolewhy').textContent=c.why;$('roleev').replaceChildren(...evidence(S,match).map(e=>el('li',{textContent:e})));
   const mine=!L.sample&&claims[c.id]?.mine&&claims[c.id].period===year;$('give').hidden=L.sample||!Object.values(claims).some(c=>c.mine);$('claim').hidden=L.sample||!db||mine;$('recast').hidden=!!mine;
@@ -28,10 +34,10 @@ function badges(){const on=S.ach.filter(a=>a.on).length;$('bdsum').textContent=`
 // Finds official posters for the films on screen, then redraws. `cast` covers the whole cast list and waits until it is near.
 Object.assign(POSTERS,store.get('posters',{}));let pjob=0;
 async function find(list){const need=[...new Map(list.filter(f=>POSTERS[fkey(f)]===undefined).map(f=>[fkey(f),f])).values()];for(let i=0;i<need.length;i+=16){try{const r=await api('films',{films:need.slice(i,i+16).map(f=>({n:f.film||f.n,y:f.y}))});for(const k in r.films)POSTERS[k]=r.films[k][2]}catch{return}}if(need.length)store.set('posters',POSTERS)}
-async function posters(){if(!conf.films||!S?.n)return;const j=++pjob,ch=match.c,top=S.top,wall=S.E.slice(0,54);await find([ch,...top]);if(j!==pjob)return;await Promise.all([pload(ch,'w780'),...top.map(f=>pload(f,'w342'))]);role();draw();await find(wall);if(j!==pjob)return;await Promise.all(wall.map(f=>pload(f,'w185')));draw()}
+async function posters(){if(!conf.films||!S?.n)return;const j=++pjob,ch=match.c,top=S.top,wall=S.E.slice(0,54);await find([ch,...top,...(S.bud?[S.bud.c]:[])]);if(j!==pjob)return;await Promise.all([pload(ch,'w780'),...top.map(f=>pload(f,'w780')),S.bud&&pload(S.bud.c,'w780')]);role();draw();await find(wall);if(j!==pjob)return;await Promise.all(wall.map(f=>pload(f,'w185')));draw()}
 async function castPosters(){for(let i=0;i<CAST.length;i+=16){const l=CAST.slice(i,i+16);await find(l);await Promise.all(l.map(c=>pload(c,'w185')));for(const c of l){const v=cards.get(c.id)?.n.querySelector('canvas');if(v)art(v.getContext('2d'),c,0,0,160,240,9)}}}
-// Cards and videos wait for their posters, but never more than 8 seconds.
-const ready=()=>Promise.race([posters(),new Promise(r=>setTimeout(r,8000))]);
+// Cards and videos wait for their posters, but never more than 15 seconds.
+const ready=()=>Promise.race([posters().then(()=>Promise.all([pload(match.c,'original'),...S.top.map(f=>pload(f,'original')),...S.E.slice(0,54).map(f=>pload(f,'w342'))])),new Promise(r=>setTimeout(r,15000))]);
 const cards=new Map();
 function castList(){if(!cards.size)for(const c of [...CAST].sort((a,b)=>hash('o'+a.id)-hash('o'+b.id))){const cv=el('canvas',{width:160,height:240}),who=el('p',{className:'who'}),n=el('div',{className:'cc'},cv,el('h3',{textContent:c.n}),el('p',{className:'mut',textContent:`${c.film}, ${c.y}`}),who);cv.setAttribute('aria-hidden','true');
     const x=cv.getContext('2d');art(x,c,0,0,160,240,9);cards.set(c.id,{n,who,c});$('cast').append(n)}
@@ -45,11 +51,18 @@ function studyBtn(){const n=S.unknown.filter(u=>!TAGS[norm(u.n)+'|'+u.y]).length
 const ctx=$('cv').getContext('2d');
 const time=()=>held??(performance.now()-t0)/1000;
 function draw(){if(!A.length)return;ctx.setTransform(720/W,0,0,720/W,0,0);const s=A[idx],t=still?s.dur:Math.min(time(),s.dur);frame(ctx,A,idx,t);$('cv').setAttribute('aria-label',s.alt);[...$('segs').children].forEach((b,i)=>b.firstChild.firstChild.style.width=(i<idx?100:i>idx?0:t/s.dur*100)+'%')}
-function go(i){if(i>=A.length){i=A.length-1;held=A[i].dur;pl()}else{i=Math.max(0,i);idx=i;t0=performance.now();if(held!==null)held=A[i].dur-.05}draw()}
+// Sound is off until asked for, as browsers require. It follows the story wherever you tap.
+let ac=null,src=null,sb=null,sbA=null,s0=0,son=false;
+const at0=()=>A.slice(0,idx).reduce((a,s)=>a+s.dur,0)+Math.min(time(),A[idx]?.dur||0);
+async function sync2(){if(!son||!ac)return;const run=held===null&&vis&&!busy&&!still;if(src&&run&&sbA===A&&Math.abs(ac.currentTime-s0-at0())<.15)return;try{src?.stop()}catch{}src=null;if(!run)return;
+  if(sbA!==A){const a=A,b=await soundtrack(a,ac.sampleRate);if(a!==A)return sync2();sb=b;sbA=a;if(held!==null||busy||!son)return}
+  const o=at0();if(o>=sb.duration)return;src=ac.createBufferSource();src.buffer=sb;src.connect(ac.destination);s0=ac.currentTime-o;src.start(0,o)}
+$('snd').hidden=still||!window.AudioContext;$('snd').onclick=async()=>{son=!son;$('snd').textContent=son?'Sound off':'Sound on';if(son){ac??=new AudioContext();await ac.resume();if(held!==null&&idx===A.length-1){idx=0;held=null;t0=performance.now();pl()}}else{try{src?.stop()}catch{}src=null}sync2()};
+function go(i){if(i>=A.length){i=A.length-1;held=A[i].dur;pl()}else{i=Math.max(0,i);idx=i;t0=performance.now();if(held!==null)held=A[i].dur-.05}draw();sync2()}
 function pl(){$('play').textContent=held===null?'Pause':idx===A.length-1&&held>=A[idx].dur-.1?'Replay':'Play'}
-function toggle(){if(held===null)held=time();else{if(idx===A.length-1&&held>=A[idx].dur-.1){idx=0;held=0}t0=performance.now()-held*1000;held=null}pl();draw()}
+function toggle(){if(held===null)held=time();else{if(idx===A.length-1&&held>=A[idx].dur-.1){idx=0;held=0}t0=performance.now()-held*1000;held=null}pl();draw();sync2()}
 if(still){held=9;$('play').hidden=true}
-let vis=true;const io=new IntersectionObserver(e=>{const v=e[0].isIntersecting;if(v&&!vis&&held===null)t0=performance.now()-pausedAt*1000;if(!v)pausedAt=time();vis=v});let pausedAt=0;io.observe($('cv'));
+let vis=true;const io=new IntersectionObserver(e=>{const v=e[0].isIntersecting;if(v&&!vis&&held===null)t0=performance.now()-pausedAt*1000;if(!v)pausedAt=time();vis=v;sync2()});let pausedAt=0;io.observe($('cv'));
 (function loop(){requestAnimationFrame(loop);if(held!==null||!vis||busy||!A.length)return;if(time()>=A[idx].dur){go(idx+1);return}draw()})();
 $('cv').onclick=e=>{const r=$('cv').getBoundingClientRect();go(idx+((e.clientX-r.left)/r.width<.33?-1:1))};
 $('prev').onclick=()=>go(idx-1);$('next').onclick=()=>go(idx+1);$('play').onclick=toggle;
@@ -64,14 +77,31 @@ const base64=b=>new Promise((y,n)=>{const f=new FileReader();f.onload=()=>y(f.re
 $('dsh').onclick=async()=>{try{if(cap){const path=out1.filename,step=3e6;for(let i=0;i<out1.data.size;i+=step){const data=await base64(out1.data.slice(i,i+step));await cap.Filesystem[i?'appendFile':'writeFile']({path,data,directory:'CACHE'})}const{uri}=await cap.Filesystem.getUri({path,directory:'CACHE'});await cap.Share.share({text:caption(),files:[uri]})}
   else await navigator.share({files:[out1.file],text:caption()});$('dn').textContent='Shared.'}catch(e){if(!/abort|cancel/i.test(e.name+e.message))$('dn').textContent='Sharing did not open. '+(cap?'Please try again.':'Use Save to device instead.')}};
 $('dx').onclick=()=>$('dlg').close();$('dlg').onclose=()=>{stop?.();$('dm').replaceChildren()};
-$('png').onclick=async()=>{dialog('Your card','Loading posters…');await ready();const c=el('canvas',{width:W,height:H});frame(c.getContext('2d'),A,idx,A[idx].dur);c.toBlob(b=>result(b,'png',el('img',{alt:A[idx].alt}),'Story size, 1080 by 1920.'),'image/png')};
+$('png').onclick=async()=>{dialog('Your card','Loading posters…');await ready();const c=el('canvas',{width:W*2,height:H*2}),g=c.getContext('2d');g.scale(2,2);g.imageSmoothingQuality='high';frame(g,A,idx,A[idx].dur);c.toBlob(b=>result(b,'png',el('img',{alt:A[idx].alt}),'4K story size, 2160 by 3840.'),'image/png')};
 const caption=()=>`My ${S.recent?'latest films':S.all?'films so far':S.year+' in film'}: ${S.n} films${S.genres[0]?', mostly '+GENRES[S.genres[0][0]].toLowerCase():''}, ${S.ach.filter(a=>a.on).length} achievements, and I was cast as ${match.c.n} from ${match.c.film}. Who are you? ${TAIL.includes('.')?'https://'+TAIL+' ':''}#Letterboxd`;
 $('cap').onclick=async()=>{try{await navigator.clipboard.writeText(caption());$('cap').textContent='Copied';setTimeout(()=>$('cap').textContent='Copy caption',1600)}catch{dialog('Your caption','Select the text to copy it.');$('dm').textContent=caption()}};
+// Builds the video frame by frame at exactly 60 a second, so a slow phone takes longer but never drops frames.
+const FPS=60;
+// Tries the chosen quality first, then steps down to what this device can encode. k is the scale over 1080x1920.
+const HD=[{k:2,name:'4K',codecs:['avc1.640034','avc1.4D4034','avc1.640033'],rate:32e6},{k:4/3,name:'1440p',codecs:['avc1.640033','avc1.640034'],rate:18e6},{k:1,name:'1080p',codecs:['avc1.64002A','avc1.4D402A','avc1.42002A'],rate:12e6}];
+async function encoder(best){if(!window.VideoEncoder||!window.Mp4Muxer)return null;for(const q of HD.slice(best?0:2))for(const codec of q.codecs)for(const bitrate of[q.rate,q.rate/2]){const c={codec,width:W*q.k,height:H*q.k,bitrate,framerate:FPS,avc:{format:'avc'}};try{if((await VideoEncoder.isConfigSupported(c)).supported)return{conf:c,k:q.k,name:q.name}}catch{}}return null}
+// Encodes the soundtrack. Phones and most computers use AAC; the rest get Opus.
+async function audioTrack(A){if(!window.AudioEncoder||!window.AudioContext)return null;for(const[codec,mux]of[['mp4a.40.2','aac'],['opus','opus']]){const c={codec,sampleRate:48000,numberOfChannels:2,bitrate:160000};try{if(!(await AudioEncoder.isConfigSupported(c)).supported)continue;const b=await soundtrack(A,48000),out=[];let bad=null;const e=new AudioEncoder({output:(k,m)=>out.push([k,m]),error:x=>bad=x});e.configure(c);
+      const L=b.getChannelData(0),R=b.getChannelData(1),N=4800;for(let i=0;i<b.length;i+=N){const n=Math.min(N,b.length-i),d=new Float32Array(n*2);d.set(L.subarray(i,i+n));d.set(R.subarray(i,i+n),n);const a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/48000*1e6),data:d});e.encode(a);a.close()}
+      await e.flush();e.close();if(bad||!out.length)continue;return{mux,out}}catch{}}return null}
+async function encode(conf,set,tot,c,x){const snd=await audioTrack(set),target=new Mp4Muxer.ArrayBufferTarget(),mux=new Mp4Muxer.Muxer({target,...(snd?{audio:{codec:snd.mux,sampleRate:48000,numberOfChannels:2}}:{}),video:{codec:'avc',width:conf.width,height:conf.height,frameRate:FPS},fastStart:'in-memory'});let bad=null,off=false;
+  const enc=new VideoEncoder({output:(k,m)=>mux.addVideoChunk(k,m),error:e=>bad=e});enc.configure(conf);stop=()=>off=true;const n=Math.round(tot*FPS),began=performance.now();let s=0,from=0;
+  try{for(let i=0;i<n;i++){const at=i/FPS;while(s<set.length-1&&at-from>=set[s].dur){from+=set[s].dur;s++}frame(x,set,s,Math.min(at-from,set[s].dur));const f=new VideoFrame(c,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});enc.encode(f,{keyFrame:i%(FPS*2)===0});f.close();
+      while(enc.encodeQueueSize>6&&!bad&&!off)await new Promise(r=>setTimeout(r,4));if(bad)throw bad;if(off)return null;
+      if(i%6===0){$('dp').value=i/n;if(i%60===0&&i>90)$('dn').textContent=`About ${Math.max(1,Math.ceil((performance.now()-began)/i*(n-i)/1000))} seconds left. Keep this page open.`;await new Promise(r=>setTimeout(r))}}
+    await enc.flush();if(bad)throw bad;for(const[k,m]of snd?.out||[])mux.addAudioChunk(k,m);mux.finalize();return new Blob([target.buffer],{type:'video/mp4'})}finally{if(enc.state!=='closed')enc.close();stop=null}}
 $('vid').onclick=async()=>{const type=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.4D0028','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
-  if(!type){dialog('Video is not available here','This browser cannot make videos. Save the cards as images instead, or open this page in Chrome or Safari.');return}
-  const set=[...A],tot=set.reduce((a,s)=>a+s.dur,0);dialog('Making your video',`Takes about ${Math.round(tot)} seconds. Keep this page open and in view.`);$('dp').hidden=false;$('dp').value=0;await ready();if(!$('dlg').open)return;busy=true;
-  const c=el('canvas',{width:W,height:H}),x=c.getContext('2d');Object.assign(c.style,{width:'100%',maxHeight:'50vh',objectFit:'contain',margin:'12px 0'});frame(x,set,0,0);$('dm').append(c);
-  const rec=new MediaRecorder(c.captureStream(30),{mimeType:type,videoBitsPerSecond:6e6}),ch=[];let cancelled=false,raf;const end=()=>{cancelAnimationFrame(raf);busy=false;stop=null;t0=performance.now()};
+  const exact=await encoder($('q').value==='4k');if(!type&&!exact){dialog('Video is not available here','This browser cannot make videos. Save the cards as images instead, or open this page in Chrome or Safari.');return}
+  const set=[...A],tot=set.reduce((a,s)=>a+s.dur,0);dialog('Making your video',exact?'Drawing every frame. Keep this page open.':`Takes about ${Math.round(tot)} seconds. Keep this page open and in view.`);$('dp').hidden=false;$('dp').value=0;await ready();if(!$('dlg').open)return;busy=true;sync2();
+  const z=exact?.k||1,c=el('canvas',{width:W*z,height:H*z}),x=c.getContext('2d',{alpha:false});x.scale(z,z);x.imageSmoothingQuality='high';Object.assign(c.style,{width:'100%',maxHeight:'50vh',objectFit:'contain',margin:'12px 0'});frame(x,set,0,0);$('dm').append(c);
+  if(exact){try{const b=await encode(exact.conf,set,tot,c,x);busy=false;t0=performance.now();if(b){result(b,'mp4',el('video',{controls:true,playsInline:true,loop:true}),`${exact.name}, 60 frames a second, ${Math.round(b.size/1e6)} MB.`+($('q').value==='4k'&&exact.k<2?' This device cannot make 4K, so this is the sharpest it can do.':exact.k===2?' Instagram and WhatsApp shrink videos after you post, so keep this file as your best copy.':''));$('dt').textContent='Your video is ready'}return}catch{if(!type){busy=false;dialog('That did not work','The video stopped part way. Please try again.');return}c.width=W;c.height=H;$('dp').value=0;$('dn').textContent=`Takes about ${Math.round(tot)} seconds. Keep this page open and in view.`}}
+  const strm=c.captureStream(FPS);let ra=null;try{const b=await soundtrack(set,48000);ra=new AudioContext({sampleRate:48000});await ra.resume();const n=ra.createBufferSource(),q=ra.createMediaStreamDestination();n.buffer=b;n.connect(q);strm.addTrack(q.stream.getAudioTracks()[0]);n.start()}catch{}
+  const rec=new MediaRecorder(strm,{mimeType:type,videoBitsPerSecond:12e6}),ch=[];let cancelled=false,raf;const end=()=>{cancelAnimationFrame(raf);busy=false;stop=null;t0=performance.now()};
   rec.ondataavailable=e=>e.data.size&&ch.push(e.data);rec.onerror=()=>{end();dialog('That did not work','The video stopped part way. Please try again.')};
   rec.onstop=()=>{end();if(cancelled)return;const ext=type.includes('mp4')?'mp4':'webm';result(new Blob(ch,{type:type.split(';')[0]}),ext,el('video',{controls:true,playsInline:true,loop:true}),ext==='mp4'?'Ready for Instagram, WhatsApp, X or TikTok.':'Saved as WebM in this browser. Instagram wants MP4, so use Chrome or Safari for that.');$('dt').textContent='Your video is ready'};
   stop=()=>{cancelled=true;if(rec.state!=='inactive')rec.stop()};rec.start(1000);
@@ -89,7 +119,7 @@ async function load(files){try{say('Reading your films…');const T={};const put
 $('file').onchange=e=>{load([...e.target.files]);e.target.value=''};
 const dz=$('drop');for(const ev of['dragover','dragleave','drop'])addEventListener(ev,e=>{e.preventDefault();dz.classList.toggle('over',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files.length)load([...e.dataTransfer.files])});
 $('sample').onclick=()=>{L=sampleLog();years();$('name').value='Sample';held=still?9:null;refresh('cover');pl();say('Playing a made-up diary.')};
-$('forget').onclick=()=>{store.del('log');store.del('name');store.del('tags');TAGS={};$('sample').click();say('Your films are cleared from this browser.')};
+$('forget').onclick=()=>{pal2=null;store.del('friend');$('fr').value='';$('frnote').textContent='';store.del('log');store.del('name');store.del('tags');TAGS={};$('sample').click();say('Your films are cleared from this browser.')};
 $('year').onchange=e=>{year=e.target.value;say('');refresh('cover')};
 let nt;$('name').oninput=()=>{clearTimeout(nt);nt=setTimeout(()=>{if(!L.sample)store.set('name',nm());build();role()},250)};
 $('find').oninput=$('open').onchange=castList;

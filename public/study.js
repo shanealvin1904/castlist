@@ -49,14 +49,16 @@ function stats(L,year){const recent=year==='recent',all=year==='all'||recent,E=L
   S.rated=rated.length;S.avg=rated.length?rated.reduce((a,e)=>a+e.r,0)/rated.length:0;S.fives=S.hist[9];S.halves=S.hist[0];
   S.rew=E.filter(e=>e.w).length;S.dec={};for(const e of E)if(e.y)S.dec[Math.floor(e.y/10)*10]=(S.dec[Math.floor(e.y/10)*10]||0)+1;
   S.oldest=E.filter(e=>e.y).sort((a,b)=>a.y-b.y)[0];S.fresh=all?0:E.filter(e=>e.y===+year).length;
-  const uniq=new Map();for(const e of E){const k=norm(e.n)+'|'+e.y,o=uniq.get(k);if(!o||e.r>o.r)uniq.set(k,{...e,f:look(e.n,e.y),c:(o?o.c:0)+1});else o.c++}
+  const uniq=new Map();for(const e of E){const k=norm(e.n)+'|'+e.y,o=uniq.get(k);if(!o||e.r>o.r)uniq.set(k,{...e,f:look(e.n,e.y),c:(o?o.c:0)+1,again:!!(e.w||o?.again)});else{o.c++;o.again=o.again||!!e.w}}
   S.U=[...uniq.values()];S.known=S.U.filter(u=>u.f);S.unknown=S.U.filter(u=>!u.f);
-  S.top=[...S.U].filter(u=>u.r||u.l).sort((a,b)=>b.r-a.r||b.l-a.l||b.c-a.c||hash(a.n)-hash(b.n)).slice(0,4);
   S.g={};S.gw={};const dirs={};
   for(const u of S.known){for(const c of u.f.g){S.g[c]=(S.g[c]||0)+1;S.gw[c]=(S.gw[c]||0)+Math.max(.3,1+(u.r&&S.avg?(u.r-S.avg)*.5:0)+(u.l?.4:0))}
     if(u.f.dir)dirs[u.f.dir]=(dirs[u.f.dir]||0)+1}
   S.genres=ranked(S.g).filter(x=>x[0]!=='d'||S.known.length<6).concat(S.g.d&&S.known.length>=6?[['d',S.g.d]]:[]).sort((a,b)=>b[1]-a[1]);
-  S.dir=ranked(dirs,1)[0]||['',0];
+  S.dir=ranked(dirs,1)[0]||['',0];S.dirs=dirs;
+  // Top four: your stars first, then likes, then films you went back to, then how well each fits the rest of your year.
+  const fit=u=>u.f?[...u.f.g].reduce((a,c)=>a+(S.g[c]||0)/S.known.length,0)/u.f.g.length+(dirs[u.f.dir]>1?.5:0):0;
+  S.top=[...S.U].filter(u=>u.r||u.l).sort((a,b)=>b.r-a.r||b.l-a.l||(b.c+b.again)-(a.c+a.again)||fit(b)-fit(a)||hash(a.n)-hash(b.n)).slice(0,4);const used={};S.why=S.top.map((u,i)=>topWhy(S,u,i,used));
   const H=S.habits=new Set();if(S.rated>4&&S.avg<3)H.add('H');if(S.rated>4&&S.avg>=3.8)H.add('G');if(S.rew/S.n>=.15)H.add('R');
   if(S.maxDay[1]>=4||Math.max(...S.months)>=20)H.add('B');if(Object.keys(S.dec).length>=7)H.add('X');if(S.dated>4&&S.weekend>=.5)H.add('W');
   if(S.n<30&&!recent)H.add('S');if(S.dir[1]>=4)H.add('O');if(S.fresh>=Math.max(6,S.n*.2))H.add('N');
@@ -82,6 +84,17 @@ function achievements(S){const c=Object.keys(S.dec).length,gs=Object.keys(S.g).l
   if(!S.all)L.push(A('new','Opening night',S.fresh,10,S.fresh>=10?S.fresh+' releases from '+S.year:'10 releases from '+S.year));
   return L}
 
+// Why a film made the top four, using only what is in the diary. The first line is short, the rest is the detail.
+function topWhy(S,u,i,used={}){const o=[],up=u.r-S.avg,add=(k,t,v)=>o.push([k,t,v-(used[k]||0)*1.1]),g=u.f&&[...u.f.g].filter(c=>c!=='d').sort((a,b)=>(S.g[b]||0)-(S.g[a]||0))[0];
+  const near=f=>{const l=S.U.filter(f);return l.length>=4&&u.r&&!l.some(x=>x!==u&&x.r>u.r)?l.length:0},m=u.d?+u.d.slice(5,7)-1:-1,dc=Math.floor(u.y/10)*10,inM=!S.all&&m>=0?near(x=>x.d&&+x.d.slice(5,7)-1===m):0,inD=u.y?near(x=>Math.floor(x.y/10)*10===dc):0,inG=g?near(x=>x.f&&x.f.g.includes(g)):0;
+  if(u.c>1)add('again',`You watched it ${u.c} times`,3.2);else if(u.again)add('again','You went back for another watch',3);
+  if(u.f&&S.dirs[u.f.dir]>2)add('dir',`${u.f.dir} got ${S.dirs[u.f.dir]} evenings from you, and this one led`,2.7);
+  if(u.r===5)add('five',S.fives===1?'The only film you gave five stars':S.fives<=8?`One of just ${S.fives} films you gave five stars`:'It got the full five stars',S.fives<=8?2.9:2);
+  else if(u.r&&up>=.5)add('five',`${u.r} stars, ${up.toFixed(1)} above your average`,2.3);else if(u.r)add('five',`You gave it ${u.r} stars`,1);
+  if(inM)add('month',`Out of ${inM} films in ${MON[m]}, nothing beat it`,2.6);if(u.y&&u.y<1970)add('old',`Made in ${u.y}, and it still held its own`,2.55);
+  if(inG)add('genre',`You watched ${inG} ${GENRES[g].toLowerCase()} films, and none scored higher`,2.5);if(inD)add('dec',`Nothing else you saw from the ${dc}s scored higher`,2.2);
+  if(u.l)add('like','You gave it a heart too',1.7);if(u.d)add('day',`You saw it on ${nice(u.d)}`,.9);
+  o.sort((a,b)=>b[2]-a[2]);const p=o.slice(0,3);for(const x of p)used[x[0]]=(used[x[0]]||0)+1;return{head:p[0]?.[1]||'It stayed with you',more:p.slice(1).map(x=>x[1])}}
 const HAB={H:S=>`You average ${S.avg.toFixed(1)} stars, so praise from you means something.`,G:S=>`You average ${S.avg.toFixed(1)} stars. You go in hoping to love it.`,R:S=>`${S.rew} of your ${S.n} were rewatches.`,B:S=>S.maxDay[1]>=4?`You watched ${S.maxDay[1]} films in one day.`:`${S.months[S.bigMonth]} films in ${MON[S.bigMonth]} alone.`,X:S=>`Your films span ${Object.keys(S.dec).length} decades.`,W:S=>`${Math.round(S.weekend*100)}% of your films were at the weekend.`,S:S=>`${S.n} films, picked with care.`,O:S=>`${S.dir[1]} films by ${S.dir[0]}.`,N:S=>`${S.fresh} were released in ${S.year}.`};
 // Best character not in `out`. Genre taste against the guide's average, era, viewing habits, and the character's own film.
 function castFor(S,out,seed){const T=Object.values(S.gw).reduce((a,b)=>a+b,0)||1,B=Object.values(BASE).reduce((a,b)=>a+b,0),lift={};
@@ -100,6 +113,18 @@ function evidence(S,m){const o=[],c=m.c;
   if(m.u)o.push(m.u.r?`You gave ${c.film} ${m.u.r} star${m.u.r===1?'':'s'}.`:`You watched ${c.film}.`);
   if(o.length<2&&S.rated)o.push(`You average ${S.avg.toFixed(1)} stars over ${S.rated} ratings.`);
   return o}
+// The on-screen character who would be the best company: next-best match from a different film, with what you share.
+function buddyFor(S,ch,seed){const out=new Set(CAST.filter(c=>c.id===ch.id||norm(c.film)===norm(ch.film)).map(c=>c.id)),m=castFor(S,out,seed+'buddy');if(!m)return null;const c=m.c,g=[...c.g].filter(x=>S.g[x]).sort((a,b)=>S.g[b]/BASE[b]-S.g[a]/BASE[a])[0],h=[...c.h].find(x=>S.habits.has(x)),sh=[];
+  if(g)sh.push(`You would both pick ${GENRES[g].toLowerCase()} without a vote`);
+  sh.push({H:'Neither of you hands out praise for free',G:'You would both leave the cinema smiling',R:'Neither of you minds seeing it again',B:'Neither of you knows how to stop at one',X:'You would both happily watch something ancient',W:'Your weekends are already booked together',S:'You both choose carefully, then commit',O:'You both follow a director to the end',N:'You would both be there on opening night'}[h]||'You would argue about the ending all the way home');
+  if(m.u)sh.push(m.u.r>=3.5?`You already gave their film ${m.u.r} stars`:'You have already seen their film');return{c,sh}}
+// Who you are in the group chat.
+const PALS={B:['The one who has already seen it','Seen it. Twice this week. Go.'],H:['The one with notes','It was fine. I have 14 notes.'],G:['The one who loved it','Best film ever made. Again.'],R:['The one who says "again?"','Yes. But we are rewatching.'],X:['The one with a film from 1954','Only if it is in black and white.'],W:['The weekend planner','Saturday. 7 pm. Snacks sorted.'],O:['The director completist',''],N:['The opening-night friend','Already booked us four seats.'],S:['The one who picks well','One film. But a perfect one.']};
+function palFor(S){const k=['B','H','X','O','R','N','G','W','S'].find(h=>S.habits.has(h)),p=PALS[k]||['The one who says yes to anything','I am in. What are we watching?'];return{title:p[0],reply:k==='O'?`Only if ${S.dir[0]} made it.`:p[1],why:k?HAB[k](S):`${S.n} films, and no two weeks looked the same.`}}
+// How alike two diaries are: the mix of genres, then films both have seen.
+function matchPct(S,F){const k=Object.keys(GENRES),v=X=>{const t=Object.values(X.gw).reduce((a,b)=>a+b,0)||1;return k.map(c=>(X.gw[c]||0)/t)},a=v(S),b=v(F),dot=a.reduce((n,x,i)=>n+x*b[i],0),len=x=>Math.sqrt(x.reduce((n,y)=>n+y*y,0))||1;
+  const mine=new Map(S.U.map(u=>[norm(u.n)+'|'+u.y,u])),both=F.U.filter(u=>mine.has(norm(u.n)+'|'+u.y)).map(u=>({n:u.n,y:u.y,a:mine.get(norm(u.n)+'|'+u.y).r,b:u.r})),g=k.filter(c=>c!=='d'&&S.g[c]&&F.g[c]).sort((x,y)=>F.g[y]*S.g[y]/S.n-F.g[x]*S.g[x]/S.n)[0];
+  return{pct:Math.min(99,Math.max(1,Math.round(100*dot/len(a)/len(b)))),both,g:g?GENRES[g]:'',n:F.n}}
 // A made-up diary so the page opens mid-story.
 function sampleLog(){const log=[];const pick=FILMS.filter(f=>f.y<2027).map(f=>({f,k:hash('s7'+f.n)%1000-(/[ri]/.test(f.g)?330:0)-(/[nm]/.test(f.g)?120:0)+(/[aj]/.test(f.g)?150:0)})).sort((a,b)=>a.k-b.k).slice(0,104).map(x=>x.f);
   const w=[6,7,11,5,6,8,9,7,8,17,9,11];let i=0;w.forEach((c,m)=>{for(let j=0;j<c&&i<pick.length;j++,i++){const f=pick[i],h=hash(f.n+'r');
