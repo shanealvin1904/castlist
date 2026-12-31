@@ -83,7 +83,7 @@ function years(){if(L.recent){$('year').replaceChildren(new Option('Latest films
 async function load(files){try{say('Reading your films…');const T={};const put=(path,txt)=>{if(/(^|\/)(deleted|orphaned)\//i.test(path))return;const b=path.split('/').pop().toLowerCase();if(b==='films.csv'){if(/likes\//i.test(path))T.likes=txt}else for(const k of['diary','ratings','watched','profile'])if(new RegExp('^'+k+'( ?\\(\\d+\\)|-\\d+)?\\.csv$').test(b))T[k]=txt};
     for(const f of files){if(/\.zip$/i.test(f.name)){if(!window.JSZip)throw Error('The unzip tool did not load. Unzip the file yourself and choose diary.csv, ratings.csv and watched.csv.');const z=await JSZip.loadAsync(f);for(const e of Object.values(z.files))if(!e.dir&&/\.csv$/i.test(e.name))put(e.name,await e.async('string'))}else put(f.webkitRelativePath||f.name,await f.text())}
     const n=buildLog(T);if(!n.log.length)throw Error('No films found. Choose the Letterboxd .zip, or its diary.csv, ratings.csv or watched.csv.');
-    n.sig=hash(n.log.slice(0,5).map(e=>e.n+e.d).join()).toString(36);if(n.user)delete n.sig;$('pick').classList.remove('go');if(!n.user&&L.recent)n.user=L.user;L=n;store.set('log',L);if(L.user)$('user').value=L.user;years();$('name').value=(L.user||'').slice(0,24);store.set('name',$('name').value);held=still?9:null;refresh('cover');pl();if(innerWidth<=640)$('stage').scrollIntoView({block:'start'});
+    n.sig=hash(n.log.slice(0,5).map(e=>e.n+e.d).join()).toString(36);if(n.user)delete n.sig;$('cd').close();if(!n.user&&L.recent)n.user=L.user;L=n;store.set('log',L);if(L.user)$('user').value=L.user;years();$('name').value=(L.user||'').slice(0,24);store.set('name',$('name').value);held=still?9:null;refresh('cover');pl();if(innerWidth<=640)$('stage').scrollIntoView({block:'start'});
     say(`Read ${L.log.length} entries.`+(L.diary?'':' There was no diary, so years use the date you logged each film.'))}
   catch(e){say(/zip/i.test(e.message)&&!/unzip|Letterboxd/.test(e.message)?'That .zip could not be opened. Try downloading it again.':e.message)}}
 $('file').onchange=e=>{load([...e.target.files]);e.target.value=''};
@@ -104,14 +104,25 @@ async function api(p,body,method){const r=await fetch('/api/'+p,method||body?{me
 
 // reading a diary by username
 function useLog(n){L=n;store.set('log',L);years();$('name').value=(L.user||'').slice(0,24);store.set('name',$('name').value);held=still?9:null;refresh('cover');pl();if(innerWidth<=640)$('stage').scrollIntoView({block:'start'})}
-const WHY={'not-found':'No Letterboxd member has that username. Check the spelling.',username:'That does not look like a Letterboxd username.',blocked:'Letterboxd did not let us read that diary just now. Try again in a minute, or use your history file.',letterboxd:'Letterboxd is not answering right now. Try again in a minute.'};
+const WHY={'signed-out':'Your Letterboxd connection has ended. Please connect again.','not-found':'No Letterboxd member has that username. Check the spelling.',username:'That does not look like a Letterboxd username.',blocked:'Letterboxd did not let us read that diary just now. Try again in a minute, or use your history file.',letterboxd:'Letterboxd is not answering right now. Try again in a minute.'};
 // A username adds that member's newest films to a history already on this device, so the file is only ever needed once.
 const ekey=e=>norm(e.n)+'|'+e.y+'|'+(e.d||'');
 function addNew(r,u){const old=!L.sample&&(L.user||'').toLowerCase()===u?L:null;if(!old)return{n:{log:r.log,diary:true,user:u,recent:true},added:r.log.length};
   const have=new Set(old.log.map(ekey)),fresh=r.log.filter(e=>!have.has(ekey(e))),ids=new Set(fresh.map(e=>norm(e.n)+'|'+e.y));return{n:{...old,diary:true,log:[...fresh,...old.log.filter(e=>e.d||!ids.has(norm(e.n)+'|'+e.y))]},added:fresh.length}}
-function nudge(){const f=$('full'),hot=!!L.recent;f.classList.toggle('hot',hot);if(hot){$('fullh').textContent=`This is only your latest ${L.log.length} films`;$('fullp').textContent='Letterboxd shares no more than that from a username. Download your films from Letterboxd, choose the file here, and you get your whole year. You only do it once.';$('segs').before(f)}
-  else{$('fullh').textContent=L.sample?'Get your whole year':'Your full history is here';$('fullp').textContent=L.sample?'Letterboxd only shares about 10 films from a username. Your own download has every film, and you only need it once.':'Type your username any time to add your newest films. Download again only if you edited older ones.';$('outb').append(f)}}
-$('exp').onclick=()=>{$('pick').classList.add('go');$('fullp').textContent='Sign in on Letterboxd if it asks. When the .zip has downloaded, come back and choose it.'};
+const PITCH=()=>conf.oauth?'Letterboxd asks you to approve, then your whole diary comes straight here.':'Letterboxd signs you in and hands you your films as one file. You only do it once, and we never see your password.';
+function nudge(){const f=$('full'),hot=!!L.recent,has=!L.sample&&!hot;f.classList.toggle('hot',hot);$('disc').hidden=!conf.user;$('have').hidden=!!conf.user;$('exp').textContent=conf.user?'Update my films':has?'Connect again':'Connect with Letterboxd';
+  if(conf.oauth){$('exp').href='/api/login';$('exp').removeAttribute('target')}
+  $('fullh').textContent=hot?`This is only your latest ${L.log.length} films`:conf.user?'Connected as '+conf.user:has?'Your full history is here':'Get your whole year';
+  $('fullp').textContent=hot?'Connect to get your whole year. '+PITCH():conf.user?'Update any time to bring in what you watched since.':has?'Use Quick look any time to add your newest films. Connect again only if you edited older ones.':PITCH();
+  if(hot)$('segs').before(f);else $('outb').prepend(f)}
+// Opens the picker in the Downloads folder where the browser allows it.
+async function pickFile(){if(window.showOpenFilePicker&&!cap){try{const h=await showOpenFilePicker({startIn:'downloads',multiple:true,types:[{description:'Letterboxd file',accept:{'application/zip':['.zip'],'text/csv':['.csv']}}]});$('cd').close();load(await Promise.all(h.map(x=>x.getFile())));return}catch(e){if(e.name==='AbortError')return}}$('file').click()}
+$('have').onclick=$('cpick').onclick=pickFile;$('cx').onclick=()=>$('cd').close();
+$('exp').onclick=e=>{if(conf.user){e.preventDefault();pull()}else if(!conf.oauth)$('cd').showModal()};
+$('disc').onclick=async()=>{try{await api('logout',{})}catch{}conf.user=null;$('forget').click()};
+async function pull(){say('Reading your whole diary…');const log=[];let c='',u='';try{do{const r=await api('diary'+(c?'?cursor='+encodeURIComponent(c):''));log.push(...r.log);u=r.user;c=r.next;say(`Reading your diary: ${log.length} films…`)}while(c&&log.length<20000);
+    if(!log.length){say('Your diary has no films in it yet.');return}for(const e of log){if(e.g)TAGS[norm(e.n)+'|'+e.y]=[e.g,e.dir];delete e.g;delete e.dir}store.set('tags',TAGS);useLog({log,diary:true,user:u});say(`Read all ${log.length} diary entries.`)}
+  catch(e){if(e.code==='signed-out')conf.user=null;nudge();say(WHY[e.code]||'Something went wrong. Please try again.')}}
 $('userform').onsubmit=async e=>{e.preventDefault();const u=$('user').value.trim().replace(/^@/,'').replace(/^(https?:\/\/)?(www\.)?letterboxd\.com\//i,'').split('/')[0].toLowerCase();if(!u){$('user').focus();return}$('usergo').disabled=true;say('Reading your diary…');
   try{const r=await api('diary?u='+encodeURIComponent(u));if(!r.log.length)say('That diary has no public films in it yet.');else{const{n,added}=addNew(r,u);useLog(n);say(n.recent?`Read your latest ${n.log.length} films.`:added?`Added ${added} new film${added>1?'s':''}. You now have ${n.log.length} in all.`:`You are up to date with ${n.log.length} films.`)}}
   catch(e){say(WHY[e.code]||'Something went wrong. Check your connection and try again.')}$('usergo').disabled=false};
@@ -127,7 +138,7 @@ $('give').onclick=async()=>{try{setClaims(await api('cast',null,'DELETE'));role(
 const boot=()=>{$('name').value=L.sample?'Sample':store.get('name','');years();refresh('cover');if(!L.sample&&L.user)$('user').value=L.user;if(L.sample)say('Playing a made-up diary until you add yours.')};
 boot();
 document.fonts?.load('80px "Dela Gothic One"','Aa1').then(()=>document.fonts.load('800 40px Figtree','Aa1')).then(()=>{draw()}).catch(()=>{});
-(async()=>{try{conf=await api('config')}catch{}studyBtn();posters();if(conf.films){const o=new IntersectionObserver(e=>{if(e[0].isIntersecting){o.disconnect();castPosters()}},{rootMargin:'600px'});o.observe($('cast'))}await sync()})();
+(async()=>{try{conf=await api('config')}catch{}studyBtn();posters();if(conf.films){const o=new IntersectionObserver(e=>{if(e[0].isIntersecting){o.disconnect();castPosters()}},{rootMargin:'600px'});o.observe($('cast'))}nudge();const h=location.hash;if(h)history.replaceState(null,'',location.pathname);await sync();if(h==='#connected'&&conf.user)pull();else if(h==='#connect-failed')say('Connecting to Letterboxd did not finish. Please try again.')})();
 addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 
 // installing

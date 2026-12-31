@@ -14,3 +14,10 @@ export const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').t
 let made;export const tables=db=>made??=db.batch([db.prepare('CREATE TABLE IF NOT EXISTS roles ( take INTEGER NOT NULL, id TEXT NOT NULL, owner TEXT NOT NULL, period TEXT NOT NULL, name TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (take, id))'),
   db.prepare('CREATE INDEX IF NOT EXISTS roles_owner ON roles (owner, period)'),
   db.prepare('CREATE TABLE IF NOT EXISTS films (k TEXT PRIMARY KEY, g TEXT NOT NULL, dir TEXT NOT NULL, p TEXT NOT NULL)')]).catch(e=>{made=null;throw e});
+// Official Letterboxd sign-in. Off until LB_CLIENT_ID, LB_CLIENT_SECRET and SESSION_SECRET are set. The access
+// token lives only inside an encrypted, HttpOnly cookie and is never stored in the database.
+export const lb=e=>e.LB_BASE||'https://api.letterboxd.com/api/v0',oauthOn=e=>!!(e.LB_CLIENT_ID&&e.LB_CLIENT_SECRET&&e.SESSION_SECRET);
+const un=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),enc=s=>new TextEncoder().encode(s);
+const key=async e=>crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',enc(e.SESSION_SECRET)),'AES-GCM',false,['encrypt','decrypt']);
+export async function seal(e,o){const iv=crypto.getRandomValues(new Uint8Array(12));return b64(iv)+'.'+b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(e),enc(JSON.stringify(o))))}
+export async function session(r,e){const c=cookies(r).lb;if(!c||!oauthOn(e))return null;try{const[i,d]=c.split('.'),s=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(i)},await key(e),un(d))));return s.exp>Date.now()?s:null}catch{return null}}

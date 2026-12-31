@@ -28,7 +28,7 @@ h1{font-size:clamp(34px,5.4vw,64px)}
 #left{display:grid;gap:20px}
 #drop{border:2px dashed #5a6b7a;border-radius:14px;padding:20px;display:grid;gap:12px;background:var(--up)}
 #drop.over{border-color:var(--g);background:#1b3327}
-#full{border-radius:10px;padding:16px;background:#2c3743;display:grid;gap:10px;width:100%}#full .alt{background:#46535f}#full.hot{background:#ff8000;color:#14181c;max-width:var(--pw)}#full.hot .btn{background:#14181c;color:#fff}#full.hot .btn.go,#full .btn.go{background:#00e054;color:#14181c}#stage #full h3{font:800 20px/1.2 Figtree,sans-serif;text-align:left}#outb h3{font:800 18px/1.2 Figtree,sans-serif}#outb ol{margin:0;padding-left:20px}#outb{display:grid;gap:12px;justify-items:start}#userform{width:100%}#user{flex:1 1 190px}summary{cursor:pointer;min-height:32px;font-weight:600}
+#full{border-radius:10px;padding:16px;background:#2c3743;display:grid;gap:10px;width:100%}#full .alt{background:#46535f}#full.hot{background:#ff8000;color:#14181c;max-width:var(--pw)}#full.hot .btn{background:#14181c;color:#fff}#full.hot .btn.go,#full .btn.go,#full:not(.hot) #exp{background:#00e054;color:#14181c}#stage #full h3{font:800 20px/1.2 Figtree,sans-serif;text-align:left}#outb h3{font:800 18px/1.2 Figtree,sans-serif}#outb ol{margin:0;padding-left:20px}#outb{display:grid;gap:12px;justify-items:start}#userform{width:100%}#user{flex:1 1 190px}summary{cursor:pointer;min-height:32px;font-weight:600}
 #file{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
 #file:focus-visible+label{outline:3px solid #fff;outline-offset:2px}
 #stage{--pw:clamp(250px,calc((100vh - 290px)*.5625),400px);display:grid;gap:10px;justify-items:center}
@@ -49,10 +49,10 @@ h1{font-size:clamp(34px,5.4vw,64px)}
 <p>Castlist studies what you watched, plays back your achievements, and casts you as one movie character that nobody else has.</p>
 <div id="drop">
 <div id="outb">
-<form id="userform" class="row"><input id="user" name="username" placeholder="Letterboxd username" aria-label="Letterboxd username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" maxlength="60"><button id="usergo">Start</button></form>
-<p class="sm mut">No login here, no password.</p>
-<div id="full"><h3 id="fullh">Get your whole year</h3><p class="sm" id="fullp">Letterboxd only shares about 10 films from a username. Your own download has every film, and you only need it once.</p>
-<div class="row"><a class="btn" id="exp" href="https://letterboxd.com/data/export/" target="_blank" rel="noopener">1. Download my films</a><input type="file" id="file" multiple accept=".zip,.csv,application/zip"><label class="btn alt" id="pick" for="file">2. Choose that file</label></div></div></div>
+<div id="full"><h3 id="fullh">Get your whole year</h3><p class="sm" id="fullp"></p>
+<div class="row"><a class="btn" id="exp" href="https://letterboxd.com/data/export/" target="_blank" rel="noopener">Connect with Letterboxd</a><button class="alt" id="have">I have my file</button><button class="alt" id="disc" hidden>Disconnect</button></div><input type="file" id="file" multiple accept=".zip,.csv,application/zip" aria-label="Your Letterboxd file" tabindex="-1"></div>
+<form id="userform" class="row"><input id="user" name="username" placeholder="Or just a username" aria-label="Letterboxd username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" maxlength="60"><button id="usergo" class="alt">Quick look</button></form>
+<p class="sm mut">Quick look shows your latest 10 or so films.</p></div>
 <button class="alt" id="sample" style="justify-self:start">Play the sample</button>
 </div>
 <p id="msg" role="status"></p>
@@ -111,6 +111,8 @@ progress{width:100%;accent-color:var(--g);height:12px}
 <section id="app" class="band"><div class="in"><div><h2>Keep it on your phone</h2><p id="apphow" style="margin-top:12px;font-size:18px"></p></div><button id="install" hidden>Install the app</button></div></section>
 </main>
 <footer class="band"><div class="in"><p>Fan-made and unofficial. Not connected to or endorsed by Letterboxd or Spotify. Characters and posters belong to their films. Posters and some film details come from <a href="https://www.themoviedb.org/" style="color:inherit">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. <a href="/privacy.html" style="color:inherit">Privacy</a></p></div></footer>
+<style>#cd ol{margin:14px 0;padding-left:22px;display:grid;gap:10px}#cd h3{font-size:26px}</style>
+<dialog id="cd"><h3>Finish connecting</h3><ol><li>On the Letterboxd page that opened, sign in if it asks. Your films download as a .zip.</li><li>Come back here and choose that .zip.</li></ol><div class="row"><button id="cpick">Choose my file</button><button class="alt" id="cx">Close</button></div><p class="sm mut" style="margin-top:12px">Your password stays with Letterboxd and your file stays on this device. You only do this once.</p></dialog>
 <dialog id="dlg"><h3 id="dt"></h3><progress id="dp" max="1" value="0"></progress><div id="dm"></div><p class="sm mut" id="dn"></p><div class="row" style="margin-top:12px"><button id="dsh" hidden>Share</button><button id="ds" class="alt">Save to device</button><button id="dx" class="alt">Close</button></div></dialog>
 <script src="/jszip.min.js" defer></script>
 <script src="data.js" defer></script><script src="study.js" defer></script><script src="story.js" defer></script><script src="app.js" defer></script>

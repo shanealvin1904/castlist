@@ -1,1 +1,1 @@
-{"appId": "app.castlist.wrapped", "appName": "Castlist", "webDir": "public", "backgroundColor": "#14181c", "server": {"url": "https://castlist.pages.dev"}}
+{"appId": "app.castlist.wrapped", "appName": "Castlist", "webDir": "public", "backgroundColor": "#14181c", "server": {"url": "https://castlist.pages.dev", "allowNavigation": ["api.letterboxd.com"]}}
