@@ -1,4 +1,4 @@
-// The soundtrack, played and mixed here sample by sample, so nobody else's music is used. 120 beats a minute, which
+// The soundtrack, played and mixed here sample by sample, so the built-in track uses nobody else's music. 120 beats a minute, which
 // makes a bar exactly two seconds: every card lasts whole bars, so cuts, drops and drum rolls all land on the beat.
 async function soundtrack(A,sr=48000){
   const tot=A.reduce((a,s)=>a+s.dur,0),N=Math.ceil((tot+.6)*sr),buf=new AudioBuffer({length:N,numberOfChannels:2,sampleRate:sr}),L=buf.getChannelData(0),R=buf.getChannelData(1),X=new Float32Array(N);

@@ -64,14 +64,25 @@ const ctx=$('cv').getContext('2d');
 const time=()=>held??(performance.now()-t0)/1000;
 function draw(){if(!A.length)return;ctx.setTransform(720/W,0,0,720/W,0,0);const s=A[idx],t=still?s.dur:Math.min(time(),s.dur);LIVE=true;frame(ctx,A,idx,t);LIVE=false;$('cv').setAttribute('aria-label',s.alt);[...$('segs').children].forEach((b,i)=>b.firstChild.firstChild.style.width=(i<idx?100:i>idx?0:t/s.dur*100)+'%')}
 // Two stories with the same cards share one soundtrack.
-const beatOf=A=>A.map(s=>s.id+s.dur+(s.beats||'')).join();
+const beatOf=A=>(own?.key||'')+A.map(s=>s.id+s.dur+(s.beats||'')).join();
+// The built-in track, or the person's own song arranged to the same length. The last arrangement is kept.
+let own=null,fitted=null;async function music(A,sr){if(!own)return soundtrack(A,sr);const k=beatOf(A)+sr;if(fitted?.k!==k)fitted={k,b:fitSong(own.buf,A,sr)};return fitted.b}
 // Sound is off until asked for, as browsers require. It follows the story wherever you tap.
 let ac=null,src=null,sb=null,sbA=null,s0=0,son=false;
 const at0=()=>A.slice(0,idx).reduce((a,s)=>a+s.dur,0)+Math.min(time(),A[idx]?.dur||0);
 async function sync2(){if(!son||!ac)return;const run=held===null&&vis&&!busy&&!still;if(src&&run&&sbA===beatOf(A)&&Math.abs(ac.currentTime-s0-at0())<.15)return;try{src?.stop()}catch{}src=null;if(!run)return;
-  const sig=beatOf(A);if(sbA!==sig){const b=await soundtrack(A,ac.sampleRate);if(sig!==beatOf(A))return sync2();sb=b;sbA=sig;if(held!==null||busy||!son)return}
+  const sig=beatOf(A);if(sbA!==sig){const b=await music(A,ac.sampleRate);if(sig!==beatOf(A))return sync2();sb=b;sbA=sig;if(held!==null||busy||!son)return}
   const o=at0();if(o>=sb.duration)return;src=ac.createBufferSource();src.buffer=sb;src.connect(ac.destination);s0=ac.currentTime-o;src.start(0,o)}
 $('snd').hidden=still||!window.AudioContext;$('snd').onclick=async()=>{son=!son;$('snd').textContent=son?'Sound off':'Sound on';if(son){ac??=new AudioContext();await ac.resume();if(held!==null&&idx===A.length-1){idx=0;held=null;t0=performance.now();pl()}}else{try{src?.stop()}catch{}src=null}sync2()};
+// Your own song: opened and arranged on this device only.
+const songSay=t=>{$('songn').textContent=t;$('songn').hidden=!t};
+function songUi(){$('share').classList.toggle('own',!!own);$('nosong').hidden=!own;$('song').textContent=own?'Change song':'Use my own song'}
+async function useSong(f,name,quiet){songSay(quiet?'':'Fitting your song to the story…');await new Promise(r=>setTimeout(r,40));let buf;try{if(f.size>8e7)throw 0;buf=await new OfflineAudioContext(2,48000,48000).decodeAudioData(await f.arrayBuffer());if(buf.duration<5)throw 0}catch{songSay(quiet?'':'That file could not be played. Try an MP3, M4A or WAV that is longer than five seconds.');return false}
+  own={buf,key:name+f.size+'|'};songUi();songSay(`${name.replace(/\.[a-z0-9]+$/i,'').slice(0,60)} plays in your story and video. It stays on this device.`);sync2();return true}
+$('song').hidden=!window.AudioContext;$('song').onclick=()=>$('songf').click();
+$('songf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!await useSong(f,f.name))return;songKeep(f);if(!son&&!still)$('snd').onclick()};
+$('nosong').onclick=()=>{own=fitted=null;songKeep(null);songUi();songSay('');sync2()};
+songSaved().then(x=>x&&!own&&useSong(x.file,x.name,true));
 function go(i){if(i>=A.length){i=A.length-1;held=A[i].dur;pl()}else{i=Math.max(0,i);idx=i;t0=performance.now();if(held!==null)held=A[i].dur-.05}draw();sync2()}
 function pl(){$('play').textContent=held===null?'Pause':idx===A.length-1&&held>=A[idx].dur-.1?'Replay':'Play'}
 function toggle(){if(held===null)held=time();else{if(idx===A.length-1&&held>=A[idx].dur-.1){idx=0;held=0}t0=performance.now()-held*1000;held=null}pl();draw();sync2()}
@@ -100,7 +111,7 @@ const FPS=60;
 const HD=[{k:2,name:'4K',codecs:['avc1.640034','avc1.4D4034','avc1.640033'],rate:32e6},{k:4/3,name:'1440p',codecs:['avc1.640033','avc1.640034'],rate:18e6},{k:1,name:'1080p',codecs:['avc1.64002A','avc1.4D402A','avc1.42002A'],rate:12e6}];
 async function encoder(best){if(!window.VideoEncoder||!window.Mp4Muxer)return null;for(const q of HD.slice(best?0:2))for(const codec of q.codecs)for(const bitrate of[q.rate,q.rate/2]){const c={codec,width:W*q.k,height:H*q.k,bitrate,framerate:FPS,avc:{format:'avc'}};try{if((await VideoEncoder.isConfigSupported(c)).supported)return{conf:c,k:q.k,name:q.name}}catch{}}return null}
 // Encodes the soundtrack. Phones and most computers use AAC; the rest get Opus.
-async function audioTrack(A){if(!window.AudioEncoder||!window.AudioContext)return null;for(const[codec,mux,bitrate]of[['mp4a.40.2','aac',256000],['mp4a.40.2','aac',160000],['opus','opus',192000]]){const c={codec,sampleRate:48000,numberOfChannels:2,bitrate};try{if(!(await AudioEncoder.isConfigSupported(c)).supported)continue;const b=await soundtrack(A,48000),out=[];let bad=null;const e=new AudioEncoder({output:(k,m)=>out.push([k,m]),error:x=>bad=x});e.configure(c);
+async function audioTrack(A){if(!window.AudioEncoder||!window.AudioContext)return null;for(const[codec,mux,bitrate]of[['mp4a.40.2','aac',256000],['mp4a.40.2','aac',160000],['opus','opus',192000]]){const c={codec,sampleRate:48000,numberOfChannels:2,bitrate};try{if(!(await AudioEncoder.isConfigSupported(c)).supported)continue;const b=await music(A,48000),out=[];let bad=null;const e=new AudioEncoder({output:(k,m)=>out.push([k,m]),error:x=>bad=x});e.configure(c);
       const L=b.getChannelData(0),R=b.getChannelData(1),N=4800;for(let i=0;i<b.length;i+=N){const n=Math.min(N,b.length-i),d=new Float32Array(n*2);d.set(L.subarray(i,i+n));d.set(R.subarray(i,i+n),n);const a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/48000*1e6),data:d});e.encode(a);a.close()}
       await e.flush();e.close();if(bad||!out.length)continue;return{mux,out}}catch{}}return null}
 async function encode(conf,set,tot,c,x){const snd=await audioTrack(set),target=new Mp4Muxer.ArrayBufferTarget(),mux=new Mp4Muxer.Muxer({target,...(snd?{audio:{codec:snd.mux,sampleRate:48000,numberOfChannels:2}}:{}),video:{codec:'avc',width:conf.width,height:conf.height,frameRate:FPS},fastStart:'in-memory'});let bad=null,off=false;
@@ -114,7 +125,7 @@ $('vid').onclick=async()=>{const type=['video/mp4;codecs=avc1.640028','video/mp4
   dialog('Making your video','Checking your numbers first, so the video matches the preview…');await settle();if(!$('dlg').open)return;const set=[...A],tot=set.reduce((a,s)=>a+s.dur,0);dialog('Making your video',exact?'Drawing every frame. Keep this page open.':`Takes about ${Math.round(tot)} seconds. Keep this page open and in view.`);$('dp').hidden=false;$('dp').value=0;await ready();if(!$('dlg').open)return;busy=true;sync2();
   const z=exact?.k||1,c=el('canvas',{width:W*z,height:H*z}),x=c.getContext('2d',{alpha:false});x.scale(z,z);x.imageSmoothingQuality='high';Object.assign(c.style,{width:'100%',maxHeight:'50vh',objectFit:'contain',margin:'12px 0'});frame(x,set,0,0);$('dm').append(c);
   if(exact){try{const b=await encode(exact.conf,set,tot,c,x);busy=false;t0=performance.now();if(b){result(b,'mp4',el('video',{controls:true,playsInline:true,loop:true}),`${exact.name}, 60 frames a second, ${Math.round(b.size/1e6)} MB.`+($('q').value==='4k'&&exact.k<2?' This device cannot make 4K, so this is the sharpest it can do.':exact.k===2?' Instagram and WhatsApp shrink videos after you post, so keep this file as your best copy.':''));$('dt').textContent='Your video is ready'}return}catch{if(!type){busy=false;dialog('That did not work','The video stopped part way. Please try again.');return}c.width=W;c.height=H;$('dp').value=0;$('dn').textContent=`Takes about ${Math.round(tot)} seconds. Keep this page open and in view.`}}
-  const strm=c.captureStream(FPS);let ra=null;try{const b=await soundtrack(set,48000);ra=new AudioContext({sampleRate:48000});await ra.resume();const n=ra.createBufferSource(),q=ra.createMediaStreamDestination();n.buffer=b;n.connect(q);strm.addTrack(q.stream.getAudioTracks()[0]);n.start()}catch{}
+  const strm=c.captureStream(FPS);let ra=null;try{const b=await music(set,48000);ra=new AudioContext({sampleRate:48000});await ra.resume();const n=ra.createBufferSource(),q=ra.createMediaStreamDestination();n.buffer=b;n.connect(q);strm.addTrack(q.stream.getAudioTracks()[0]);n.start()}catch{}
   const rec=new MediaRecorder(strm,{mimeType:type,videoBitsPerSecond:12e6}),ch=[];let cancelled=false,raf;const end=()=>{cancelAnimationFrame(raf);busy=false;stop=null;t0=performance.now()};
   rec.ondataavailable=e=>e.data.size&&ch.push(e.data);rec.onerror=()=>{end();dialog('That did not work','The video stopped part way. Please try again.')};
   rec.onstop=()=>{end();if(cancelled)return;const ext=type.includes('mp4')?'mp4':'webm';result(new Blob(ch,{type:type.split(';')[0]}),ext,el('video',{controls:true,playsInline:true,loop:true}),ext==='mp4'?'Ready for Instagram, WhatsApp, X or TikTok.':'Saved as WebM in this browser. Instagram wants MP4, so use Chrome or Safari for that.');$('dt').textContent='Your video is ready'};
