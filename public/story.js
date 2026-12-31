@@ -55,11 +55,12 @@ const art=(c,ch,x,y,w,h,t)=>{const big=w>200,im=big?pimg(ch,'w780','w342','w185'
 function poster(c,f,x,y,w,t){const h=w*1.5,im=pimg(f,'w342');if(im){cover(c,im,x,y,w,h,14);c.strokeStyle='#ffffff40';c.lineWidth=2;c.beginPath();c.roundRect(x,y,w,h,14);c.stroke();if(f.r){rr(c,x+w-142,y+h-74,128,60,30,K);text(c,'★ '+f.r,x+w-78,y+h-43,{mid:1,s:36,d:0,w:110,al:'center',f:G})}return}
   const p=SETS[hash(f.n)%SETS.length];c.save();c.beginPath();c.roundRect(x,y,w,h,14);c.clip();c.translate(x,y);c.save();c.scale(w/1000,w/1000);motif(c,f.f?lead(f.f.g,hash(f.n)):'i',p,t,hash(f.n));c.restore();
   c.fillStyle=p[0]===K?SL:K;c.fillRect(0,w,w,h-w);text(c,f.n,w*.07,w*1.03,{w:w*.86,s:w*.13,min:w*.075,max:2,f:WH});text(c,(f.y||'')+(f.r?'   ★ '+f.r:''),w*.07,w*1.36,{w:w*.86,s:w*.075,min:14,d:0,f:G});c.restore();c.strokeStyle='#ffffff40';c.lineWidth=2;c.beginPath();c.roundRect(x,y,w,h,14);c.stroke()}
-const tail=(c,f=K,al=.8)=>{c.globalAlpha=al;text(c,TAIL,W/2,1790,{s:32,d:0,f,al:'center'});c.globalAlpha=1};
+let OWNER='';
+const tail=(c,f=K,al=.8)=>{c.globalAlpha=al;text(c,'Property of '+OWNER,W/2,1752,{s:36,d:0,f,al:'center'});text(c,TAIL,W/2,1804,{s:26,d:0,f,al:'center'});c.globalAlpha=1};
 const TAIL=/^(localhost|127\.)/.test(location.hostname)?'castlist':location.hostname;
 const sent=(...a)=>a.filter(Boolean).join(' ');
 
-function story(S,name,ch,ev,claimed){const A=[],add=(id,bg,dur,alt,draw)=>A.push({id,bg,dur,alt,draw});const who=name||'You',on=S.ach.filter(a=>a.on);
+function story(S,name,ch,ev,claimed){const A=[],add=(id,bg,dur,alt,draw)=>A.push({id,bg,dur,alt,draw});OWNER=name||'you';const who=name||'You',on=S.ach.filter(a=>a.on);
   add('cover',G,3.8,`${who}: ${S.label} in film`,(c,t)=>{
     for(let i=0;i<8;i++)circ(c,W-120,1580,(720-i*92)*out(t,i*.05,1),[K,O,K,B,K,WH,K,G][i]);
     for(let i=0;i<5;i++){const q=t*.5+i*1.2566;circ(c,W-120+Math.cos(q)*490*out(t,.1),1580+Math.sin(q)*490*out(t,.1),52,G)}
