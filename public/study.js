@@ -37,8 +37,8 @@ const nice=d=>{const [y,m,a]=d.split('-').map(Number);return a+' '+MON[m-1]};
 const BASE={};for(const f of FILMS)for(const c of f.g)BASE[c]=(BASE[c]||0)+1/FILMS.length;
 const ranked=(o,n=99)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n);
 
-function stats(L,year){const all=year==='all',E=L.log.filter(e=>all||(e.d&&e.d.startsWith(year)));
-  const S={year,all,n:E.length,E,label:all?'All time':year};if(!E.length)return S;
+function stats(L,year){const recent=year==='recent',all=year==='all'||recent,E=L.log.filter(e=>all||(e.d&&e.d.startsWith(year)));
+  const S={year,all,recent,n:E.length,E,label:recent?'Latest films':all?'All time':year,when:recent?'lately':all?'all time':year};if(!E.length)return S;
   const D=E.filter(e=>e.d),rated=E.filter(e=>e.r);
   S.months=Array(12).fill(0);S.wk=Array(7).fill(0);const days={};
   for(const e of D){S.months[+e.d.slice(5,7)-1]++;S.wk[((num(e.d)+4)%7+7)%7]++;days[e.d]=(days[e.d]||0)+1}
@@ -59,7 +59,7 @@ function stats(L,year){const all=year==='all',E=L.log.filter(e=>all||(e.d&&e.d.s
   S.dir=ranked(dirs,1)[0]||['',0];
   const H=S.habits=new Set();if(S.rated>4&&S.avg<3)H.add('H');if(S.rated>4&&S.avg>=3.8)H.add('G');if(S.rew/S.n>=.15)H.add('R');
   if(S.maxDay[1]>=4||Math.max(...S.months)>=20)H.add('B');if(Object.keys(S.dec).length>=7)H.add('X');if(S.dated>4&&S.weekend>=.5)H.add('W');
-  if(S.n<30)H.add('S');if(S.dir[1]>=4)H.add('O');if(S.fresh>=Math.max(6,S.n*.2))H.add('N');
+  if(S.n<30&&!recent)H.add('S');if(S.dir[1]>=4)H.add('O');if(S.fresh>=Math.max(6,S.n*.2))H.add('N');
   S.ach=achievements(S);return S}
 
 function achievements(S){const c=Object.keys(S.dec).length,gs=Object.keys(S.g).length,mAct=S.months.filter(x=>x).length,old=S.E.filter(e=>e.y&&e.y<1960).length;

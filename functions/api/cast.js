@@ -6,7 +6,7 @@ async function list(db,me,take){const{results}=await db.prepare('SELECT take,id,
 const reply=(o,b,s)=>json(b,s,o.cookie?{'set-cookie':o.cookie}:{});
 export const onRequestGet=async({request,env})=>{const o=await owner(request);return reply(o,await list(env.DB,o.id,await now(env.DB)))};
 export const onRequestPost=async({request,env})=>{if(!sameSite(request))return json({error:'origin'},403);const o=await owner(request),b=await request.json().catch(()=>({})),period=String(b.period);
-  if(!IDS.includes(b.id)||!/^(all|\d{4})$/.test(period))return json({error:'bad'},400);const name=String(b.name||'').replace(/[\p{C}<>]/gu,'').trim().slice(0,24)||'Someone',take=await now(env.DB);
+  if(!IDS.includes(b.id)||!/^(all|recent|\d{4})$/.test(period))return json({error:'bad'},400);const name=String(b.name||'').replace(/[\p{C}<>]/gu,'').trim().slice(0,24)||'Someone',take=await now(env.DB);
   const n=await env.DB.prepare('SELECT COUNT(DISTINCT period) c FROM roles WHERE owner=?1 AND period<>?2').bind(o.id,period).first();if(n.c>=12)return reply(o,{error:'limit'},429);
   // The database itself refuses a second owner for the same role, even if two people press at once.
   const r=await env.DB.prepare('INSERT INTO roles(take,id,owner,period,name,at) VALUES(?1,?2,?3,?4,?5,?6) ON CONFLICT DO NOTHING').bind(take,b.id,o.id,period,name,new Date().toISOString()).run();

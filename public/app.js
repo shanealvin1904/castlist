@@ -20,7 +20,7 @@ function refresh(jump){S=stats(L,year);if(!S.n){say(`No films with a ${year} dat
 function role(){const c=match.c,x=$('rolecv').getContext('2d');x.setTransform(.6,0,0,.6,0,0);art(x,c,0,0,1000,1000,9);
   $('rolefor').textContent=(nm()||'You')+(L.sample?', in the sample diary, plays':', your part is');$('rolename').textContent=c.n;$('rolefilm').textContent=`${c.film}, ${c.y}`;$('rolewhy').textContent=c.why;$('roleev').replaceChildren(...evidence(S,match).map(e=>el('li',{textContent:e})));
   const mine=!L.sample&&claims[c.id]?.mine&&claims[c.id].period===year;$('give').hidden=L.sample||!Object.values(claims).some(c=>c.mine);$('claim').hidden=L.sample||!db||mine;$('recast').hidden=!!mine;
-  $('claimnote').textContent=L.sample?'This is a made-up diary. Type your username above to be cast.':mine?'This role is yours on the cast list.':db?'Taking the role puts the name above on the public cast list, so nobody else gets this character.'+(take>1?` This is take ${take}: the whole cast was handed out once already.`:''):'No character repeats on this device.'}
+  $('claimnote').textContent=L.sample?'This is a made-up diary. Add your own films above to be cast.':mine?'This role is yours on the cast list.':db?'Taking the role puts the name above on the public cast list, so nobody else gets this character.'+(take>1?` This is take ${take}: the whole cast was handed out once already.`:''):'No character repeats on this device.'}
 function badges(){const on=S.ach.filter(a=>a.on).length;$('bdsum').textContent=`${on} of ${S.ach.length} unlocked for ${S.label.toLowerCase()}${L.sample?', from the sample diary':''}.`;
   let d='';for(let i=0;i<=96;i++){const q=i/96*Math.PI*2,k=54*(1+.055*Math.cos(q*14));d+=(i?'L':'M')+(60+Math.cos(q)*k).toFixed(1)+' '+(60+Math.sin(q)*k).toFixed(1)}
   const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt()+';');
@@ -56,7 +56,7 @@ $('prev').onclick=()=>go(idx-1);$('next').onclick=()=>go(idx+1);$('play').onclic
 $('cv').onkeydown=e=>{if(e.key==='ArrowLeft')go(idx-1);else if(e.key==='ArrowRight')go(idx+1);else if(e.key===' '){e.preventDefault();toggle()}};
 
 // sharing
-const cap=window.Capacitor?.isNativePlatform?.()?Capacitor.Plugins:null;let out1=null,stop=null;const fname=x=>`film-wrapped-${S.all?'all-time':S.year}.${x}`;
+const cap=window.Capacitor?.isNativePlatform?.()?Capacitor.Plugins:null;let out1=null,stop=null;const fname=x=>`film-wrapped-${S.recent?'latest':S.all?'all-time':S.year}.${x}`;
 function dialog(title,note){$('dt').textContent=title;$('dn').textContent=note;$('dm').replaceChildren();$('ds').hidden=$('dsh').hidden=true;$('dp').hidden=true;out1=null;if(!$('dlg').open)$('dlg').showModal()}
 function result(blob,ext,node,note){out1={data:blob,filename:fname(ext)};node.src=URL.createObjectURL(blob);$('dm').replaceChildren(node);$('dp').hidden=true;$('ds').hidden=!!cap;const f=new File([blob],out1.filename,{type:blob.type});out1.file=f;$('dsh').hidden=!cap&&!navigator.canShare?.({files:[f]});$('dn').textContent=note}
 $('ds').onclick=()=>{const a=el('a',{href:URL.createObjectURL(out1.data),download:out1.filename});document.body.append(a);a.click();a.remove();$('dn').textContent='Saved to your downloads. Post it as a story, reel, status or post.'};
@@ -65,7 +65,7 @@ $('dsh').onclick=async()=>{try{if(cap){const path=out1.filename,step=3e6;for(let
   else await navigator.share({files:[out1.file],text:caption()});$('dn').textContent='Shared.'}catch(e){if(!/abort|cancel/i.test(e.name+e.message))$('dn').textContent='Sharing did not open. '+(cap?'Please try again.':'Use Save to device instead.')}};
 $('dx').onclick=()=>$('dlg').close();$('dlg').onclose=()=>{stop?.();$('dm').replaceChildren()};
 $('png').onclick=async()=>{dialog('Your card','Loading posters…');await ready();const c=el('canvas',{width:W,height:H});frame(c.getContext('2d'),A,idx,A[idx].dur);c.toBlob(b=>result(b,'png',el('img',{alt:A[idx].alt}),'Story size, 1080 by 1920.'),'image/png')};
-const caption=()=>`My ${S.all?'films so far':S.year+' in film'}: ${S.n} films${S.genres[0]?', mostly '+GENRES[S.genres[0][0]].toLowerCase():''}, ${S.ach.filter(a=>a.on).length} achievements, and I was cast as ${match.c.n} from ${match.c.film}. Who are you? ${TAIL.includes('.')?'https://'+TAIL+' ':''}#Letterboxd`;
+const caption=()=>`My ${S.recent?'latest films':S.all?'films so far':S.year+' in film'}: ${S.n} films${S.genres[0]?', mostly '+GENRES[S.genres[0][0]].toLowerCase():''}, ${S.ach.filter(a=>a.on).length} achievements, and I was cast as ${match.c.n} from ${match.c.film}. Who are you? ${TAIL.includes('.')?'https://'+TAIL+' ':''}#Letterboxd`;
 $('cap').onclick=async()=>{try{await navigator.clipboard.writeText(caption());$('cap').textContent='Copied';setTimeout(()=>$('cap').textContent='Copy caption',1600)}catch{dialog('Your caption','Select the text to copy it.');$('dm').textContent=caption()}};
 $('vid').onclick=async()=>{const type=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.4D0028','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
   if(!type){dialog('Video is not available here','This browser cannot make videos. Save the cards as images instead, or open this page in Chrome or Safari.');return}
@@ -79,7 +79,7 @@ $('vid').onclick=async()=>{const type=['video/mp4;codecs=avc1.640028','video/mp4
     frame(x,set,s,Math.min(r,set[s].dur));$('dp').value=at/tot;if(at>=tot)rec.stop();else raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
 
 // loading an export
-function years(){const c={};for(const e of L.log)if(e.d)c[e.d.slice(0,4)]=1;const y=Object.keys(c).sort().reverse();$('year').replaceChildren(...y.map(v=>new Option(v,v)),new Option('All time','all'));year=y[0]||'all';$('year').value=year}
+function years(){if(L.recent){$('year').replaceChildren(new Option('Latest films','recent'));year='recent';return}const c={};for(const e of L.log)if(e.d)c[e.d.slice(0,4)]=1;const y=Object.keys(c).sort().reverse();$('year').replaceChildren(...y.map(v=>new Option(v,v)),new Option('All time','all'));year=y[0]||'all';$('year').value=year}
 async function load(files){try{say('Reading your films…');const T={};const put=(path,txt)=>{if(/(^|\/)(deleted|orphaned)\//i.test(path))return;const b=path.split('/').pop().toLowerCase();if(b==='films.csv'){if(/likes\//i.test(path))T.likes=txt}else for(const k of['diary','ratings','watched','profile'])if(new RegExp('^'+k+'( ?\\(\\d+\\)|-\\d+)?\\.csv$').test(b))T[k]=txt};
     for(const f of files){if(/\.zip$/i.test(f.name)){if(!window.JSZip)throw Error('The unzip tool did not load. Unzip the file yourself and choose diary.csv, ratings.csv and watched.csv.');const z=await JSZip.loadAsync(f);for(const e of Object.values(z.files))if(!e.dir&&/\.csv$/i.test(e.name))put(e.name,await e.async('string'))}else put(f.webkitRelativePath||f.name,await f.text())}
     const n=buildLog(T);if(!n.log.length)throw Error('No films found. Choose the Letterboxd .zip, or its diary.csv, ratings.csv or watched.csv.');
@@ -106,7 +106,7 @@ async function api(p,body,method){const r=await fetch('/api/'+p,method||body?{me
 function useLog(n){L=n;store.set('log',L);years();$('name').value=(L.user||'').slice(0,24);store.set('name',$('name').value);held=still?9:null;refresh('cover');pl();if(innerWidth<=640)$('stage').scrollIntoView({block:'start'})}
 const WHY={'not-found':'No Letterboxd member has that username. Check the spelling.',username:'That does not look like a Letterboxd username.',blocked:'Letterboxd did not let us read that diary just now. Try again in a minute, or use your history file.',letterboxd:'Letterboxd is not answering right now. Try again in a minute.'};
 $('userform').onsubmit=async e=>{e.preventDefault();const u=$('user').value.trim().replace(/^@/,'').replace(/^(https?:\/\/)?(www\.)?letterboxd\.com\//i,'').split('/')[0];if(!u){$('user').focus();return}$('usergo').disabled=true;say('Reading your diary…');
-  try{const r=await api('diary?u='+encodeURIComponent(u));if(!r.log.length)say('That diary has no public films in it yet.');else{useLog({log:r.log,diary:true,user:u.toLowerCase(),recent:true});say(`Read ${r.log.length} films.`+(r.log.length>=45?' Letterboxd only shows the latest 50 this way. For the whole year, use your history file.':''))}}
+  try{const r=await api('diary?u='+encodeURIComponent(u));if(!r.log.length)say('That diary has no public films in it yet.');else{useLog({log:r.log,diary:true,user:u.toLowerCase(),recent:true});say(`This is a quick look at your latest ${r.log.length} films. For your whole year, add your history file.`)}}
   catch(e){say(WHY[e.code]||'Something went wrong. Check your connection and try again.')}$('usergo').disabled=false};
 // shared cast list
 const setClaims=r=>{take=r.take;claims={};for(const x of r.roles)if(!claims[x.id]?.mine)claims[x.id]=x};

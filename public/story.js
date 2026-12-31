@@ -63,12 +63,12 @@ function story(S,name,ch,ev,claimed){const A=[],add=(id,bg,dur,alt,draw)=>A.push
   add('cover',G,3.8,`${who}: ${S.label} in film`,(c,t)=>{
     for(let i=0;i<8;i++)circ(c,W-120,1580,(720-i*92)*out(t,i*.05,1),[K,O,K,B,K,WH,K,G][i]);
     for(let i=0;i<5;i++){const q=t*.5+i*1.2566;circ(c,W-120+Math.cos(q)*490*out(t,.1),1580+Math.sin(q)*490*out(t,.1),52,G)}
-    let y=text(c,who,80,230,{s:84,f:K,t,at:.2,w:900});y=text(c,S.all?'All time':S.year,70,y+10,{s:330,f:K,t,at:.35,w:940});text(c,'in film',80,y+6,{s:150,f:K,t,at:.5})});
+    let y=text(c,who,80,230,{s:84,f:K,t,at:.2,w:900});y=text(c,S.recent?'Lately':S.all?'All time':S.year,70,y+10,{s:330,f:K,t,at:.35,w:940});text(c,'in film',80,y+6,{s:150,f:K,t,at:.5})});
   add('count',K,4.4,`${S.n} films logged`,(c,t)=>{const cols=9,w=106,h=159,n=Math.min(S.n,54),sh=[O,G,B,SL,SL];
     for(let i=0;i<n;i++){const col=i%cols,row=i/cols|0,k=out(t,.1+i*.018,.6),y=H-60-(row+1)*(h+10);if(k>0){const im=pimg(S.E[i],'w342','w185'),X=24+col*(w+9),Y=y-(1-k)*1500;im?cover(c,im,X,Y,w,h,9):rr(c,X,Y,w,h,9,sh[hash(S.E[i].n)%5])}}
     const v=Math.round(S.n*out(t,.2,1.8));
-    text(c,'You logged',80,190,{s:70,f:WH,t});const yy=text(c,v,70,270,{s:300,f:G,w:920});text(c,sent(S.n===1?'film.':'films.','At about two hours each, that is '+(S.n*2>=48?Math.round(S.n/12)+' full days':S.n*2+' hours')+' in the dark.'),80,yy+14,{s:44,d:0,max:2,w:900,t,at:.9,lh:1.25})});
-  if(S.dated>2)add('months',O,4.4,`${MON[S.bigMonth]} was the biggest month with ${S.months[S.bigMonth]} films. Favourite day: ${WK[S.bigDay]}.`,(c,t)=>{const m=Math.max(...S.months);
+    text(c,S.recent?'Your latest':'You logged',80,190,{s:70,f:WH,t});const yy=text(c,v,70,270,{s:300,f:G,w:920});text(c,sent(S.n===1?'film.':'films.','At about two hours each, that is '+(S.n*2>=48?Math.round(S.n/12)+' full days':S.n*2+' hours')+' in the dark.'),80,yy+14,{s:44,d:0,max:2,w:900,t,at:.9,lh:1.25})});
+  if(S.dated>2&&!S.recent)add('months',O,4.4,`${MON[S.bigMonth]} was the biggest month with ${S.months[S.bigMonth]} films. Favourite day: ${WK[S.bigDay]}.`,(c,t)=>{const m=Math.max(...S.months);
     let y=text(c,MON[S.bigMonth],80,220,{s:190,f:K,t,w:920});y=text(c,`was your biggest month: ${S.months[S.bigMonth]} films.`,80,y+10,{s:58,f:K,t,at:.2,max:2,d:0});text(c,`Your day is ${WK[S.bigDay]}.`,80,y+10,{s:58,f:K,t,at:.35,d:0});
     S.months.forEach((v,i)=>{const h=880*v/m*pop(t,.3+i*.06,.7),x=66+i*80,big=i===S.bigMonth;rr(c,x,1640-h,70,Math.max(h,6),12,big?WH:K);c.textAlign='center';fnt(c,30);c.fillStyle=K;c.fillText(MON[i][0],x+35,1690);if(v&&t>1){c.fillStyle=big?K:WH;if(h>60)c.fillText(v,x+35,1640-h+44)}});tail(c)});
   if(S.rated>2)add('ratings',K,4.4,`${S.avg.toFixed(1)} star average over ${S.rated} ratings`,(c,t)=>{const m=Math.max(...S.hist);
@@ -99,7 +99,7 @@ function story(S,name,ch,ev,claimed){const A=[],add=(id,bg,dur,alt,draw)=>A.push
     let y=text(c,`${who==='You'?'You are':who+' is'}`,80,950,{s:56,d:0,f:ink,t,at:.4});y=text(c,ch.n,76,y+4,{s:190,min:70,max:2,f:ink,t,at:.5,w:930});y=text(c,`${ch.film}, ${ch.y}`,80,y+14,{s:46,d:0,f:ink,t,at:.75,max:2});y=text(c,ch.why,80,y+26,{s:50,d:0,f:ink,t,at:.95,max:4,lh:1.25});
     const e=ev[ev.length-1];if(e&&y<1560){c.fillStyle=ink;c.globalAlpha=out(t,1.3);c.fillRect(80,y+34,140,8);c.globalAlpha=1;text(c,e,80,y+66,{s:42,d:0,f:ink,t,at:1.35,max:2,lh:1.25})}
     tail(c,ink)});
-  add('recap',K,5,`Recap: ${S.n} films, ${on.length} achievements, cast as ${ch.n}`,(c,t)=>{art(c,ch,60,170,960,620,t);c.fillStyle=K;let y=text(c,`${who}, ${S.all?'all time':S.year}`,60,815,{s:60,w:960,t});y=text(c,`cast as ${ch.n}`,60,y+4,{s:84,f:G,w:960,max:2,t,at:.15});
+  add('recap',K,5,`Recap: ${S.n} films, ${on.length} achievements, cast as ${ch.n}`,(c,t)=>{art(c,ch,60,170,960,620,t);c.fillStyle=K;let y=text(c,`${who}, ${S.when}`,60,815,{s:60,w:960,t});y=text(c,`cast as ${ch.n}`,60,y+4,{s:84,f:G,w:960,max:2,t,at:.15});
     const st=[[S.n,'films',O],[S.rated?S.avg.toFixed(1):S.habits.size,S.rated?'average stars':'habits',G],[S.genres[0]?GENRES[S.genres[0][0]]:'—','top genre',B],[on.length,'achievements',WH]];
     const y0=Math.max(1100,y+30),hh=Math.min(290,(1740-y0)/2-10);st.forEach(([a,b,f],i)=>{const x=60+(i%2)*490,k=pop(t,.3+i*.1);c.save();c.translate(x+235,y0+(i/2|0)*(hh+18)+hh/2);c.scale(Math.max(k,.001),Math.max(k,.001));rr(c,-235,-hh/2,470,hh,22,f);text(c,a,0,-hh*.36,{s:hh*.42,w:410,al:'center',f:K,min:24});text(c,b,0,hh*.16,{s:42,d:0,w:410,al:'center',f:K});c.restore()});tail(c,WH,.6)});
   return A}

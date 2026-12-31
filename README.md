@@ -10,7 +10,7 @@ The Android app is built by GitHub Actions and saved under Releases.
 
 ## Good to know
 
-- There is no login. A username reads that person's public feed (latest 50 films); the history file covers everything.
+- There is no login. A username reads that person's public feed (about the latest 10 films); the history file covers everything.
 - TMDB is free for non-commercial use. Its terms ask for its logo beside the credit in the footer.
 - The Android app shows the live website, so site updates reach everyone without a new download. The APK is a test-signed build; the Play Store needs a signed release build.
 - iPhone: open the site in Safari, Share, Add to Home Screen.
